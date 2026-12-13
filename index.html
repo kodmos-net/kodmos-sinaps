@@ -201,13 +201,15 @@ async function start() {
 
  // заголовок за стеклянным кольцом
  const heroTex = canvasTex(2048, 1024, (g, w, h) => {
-  g.fillStyle = '#EDEBFF'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = '800 330px Unbounded'; g.fillText('СИНАПС', w / 2, h / 2 - 40);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const gr = g.createLinearGradient(w * .18, 0, w * .82, 0);
+  gr.addColorStop(0, '#FF8CC6'); gr.addColorStop(.45, '#F4F1FF'); gr.addColorStop(1, '#8EF3FF');
+  g.fillStyle = gr; g.font = '800 330px Unbounded'; g.fillText('СИНАПС', w / 2, h / 2 - 40);
   g.font = '600 46px "JetBrains Mono"'; g.fillStyle = '#8EF3FF';
   g.fillText('НЕЙРОСЕТИ  ·  АССИСТЕНТЫ  ·  АВТОМАТИЗАЦИЯ', w / 2, h / 2 + 200);
  });
  const heroW = MOB ? 6.2 : 11;
- const hero = new THREE.Mesh(new THREE.PlaneGeometry(heroW, heroW / 2), new THREE.MeshBasicMaterial({ map: heroTex, transparent: true, toneMapped: false, depthWrite: false }));
+ const hero = new THREE.Mesh(new THREE.PlaneGeometry(heroW, heroW / 2), new THREE.MeshBasicMaterial({ map: heroTex, transparent: true, toneMapped: false, depthWrite: false, color: new THREE.Color(.82, .82, .82) }));
  hero.position.set(0, MOB ? 1.5 : 0.75, -2.2); scene.add(hero);
 
  // экраны внутри стёкол: интерфейсы
@@ -264,7 +266,7 @@ async function start() {
 
  // стеклянное кольцо в первом экране
  const ring = new THREE.Mesh(new THREE.TorusGeometry(MOB ? 1.5 : 2.1, MOB ? 0.42 : 0.55, MOB ? 48 : 96, MOB ? 96 : 192), glassMat);
- ring.position.set(MOB ? 0.2 : 2.3, MOB ? 1.6 : 1.0, MOB ? -4.2 : -4.6); scene.add(ring);
+ ring.visible = false;
 
  // стёкла кейсов
  const SLABS = [];
@@ -279,8 +281,37 @@ async function start() {
   const gl = new THREE.Mesh(slabGeo, glassMat); grp.add(gl);
   // второе стекло позади, как в стопке
   const back = new THREE.Mesh(slabGeo, glassMat); back.scale.setScalar(0.62); back.position.set(2.6, -0.5, -0.2); back.rotation.y = -0.45; grp.add(back);
+  if (i > 0) grp.children.forEach(m => m.visible = false);
   scene.add(grp); SLABS.push(grp);
  });
+
+ // ---------- нейросеть: нейроны, связи и импульсы ----------
+ const net = new THREE.Group(); scene.add(net);
+ const NN = MOB ? 70 : 140, nodes = [];
+ for (let i = 0; i < NN; i++) nodes.push(new THREE.Vector3((Math.random() - .5) * (MOB ? 8 : 17), (Math.random() - .5) * (MOB ? 9 : 7.5) + (MOB ? 1.4 : .6), -3.4 - Math.random() * 6));
+ const eA = [], eB = [];
+ nodes.forEach((p, i) => { const near = nodes.map((q, j) => [p.distanceTo(q), j]).filter(x => x[1] > i && x[0] < 2.9).sort((a, b) => a[0] - b[0]).slice(0, 3); near.forEach(([, j]) => { eA.push(p); eB.push(nodes[j]); }); });
+ const lg = new THREE.BufferGeometry(), lp = new Float32Array(eA.length * 6), lt = new Float32Array(eA.length * 2);
+ eA.forEach((a, i) => { lp.set([a.x, a.y, a.z, eB[i].x, eB[i].y, eB[i].z], i * 6); lt[i * 2] = 0; lt[i * 2 + 1] = 1; });
+ lg.setAttribute('position', new THREE.BufferAttribute(lp, 3)); lg.setAttribute('t', new THREE.BufferAttribute(lt, 1));
+ const netMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: { value: 0 } },
+  vertexShader: `attribute float t; varying float vT; varying vec3 vP; void main(){ vT=t; vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `uniform float uTime; varying float vT; varying vec3 vP; void main(){ float k=.5+.5*sin(vP.x*.8+vP.y*1.3-uTime*1.2); vec3 c=mix(vec3(.55,.42,1.),vec3(1.,.44,.71),k); gl_FragColor=vec4(c*(.10+.22*k),1.); }` });
+ net.add(new THREE.LineSegments(lg, netMat));
+ // нейроны
+ const ng = new THREE.BufferGeometry().setFromPoints(nodes);
+ const nodeMat = new THREE.PointsMaterial({ color: 0xcfc6ff, size: MOB ? .16 : .13, transparent: true, opacity: .9, depthWrite: false, blending: THREE.AdditiveBlending, map: canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.25, 'rgba(255,255,255,.6)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }) });
+ net.add(new THREE.Points(ng, nodeMat));
+ // импульсы бегут по связям
+ const PN = eA.length * 2, pg2 = new THREE.BufferGeometry(), pa = new Float32Array(PN * 3), pb = new Float32Array(PN * 3), ph = new Float32Array(PN);
+ for (let i = 0; i < PN; i++) { const e = i % eA.length, fl = Math.random() < .5; const A = fl ? eA[e] : eB[e], B = fl ? eB[e] : eA[e]; pa.set([A.x, A.y, A.z], i * 3); pb.set([B.x, B.y, B.z], i * 3); ph[i] = Math.random() * 10; }
+ pg2.setAttribute('position', new THREE.BufferAttribute(pa, 3)); pg2.setAttribute('b', new THREE.BufferAttribute(pb, 3)); pg2.setAttribute('ph', new THREE.BufferAttribute(ph, 1));
+ const pulseMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: { value: 0 }, uPx: { value: DPR * (MOB ? 40 : 34) } },
+  vertexShader: `attribute vec3 b; attribute float ph; uniform float uTime, uPx; varying float vA; varying vec3 vC;
+   void main(){ float c=uTime*.35+ph; float f=fract(c); float on=step(.55,fract(ph*7.13+floor(c)*.37)); vec3 p=mix(position,b,smoothstep(0.,1.,f)); vec4 mv=modelViewMatrix*vec4(p,1.);
+    gl_Position=projectionMatrix*mv; gl_PointSize=uPx/-mv.z; vA=on*sin(f*3.1416); vC=mix(vec3(.55,.95,1.),vec3(1.,.5,.8),step(.5,fract(ph*3.7))); }`,
+  fragmentShader: `varying float vA; varying vec3 vC; void main(){ float r=length(gl_PointCoord-.5); float a=smoothstep(.5,0.,r); a=a*a; if(vA*a<.01) discard; gl_FragColor=vec4(vC*a*vA*1.6,1.); }` });
+ const pulses = new THREE.Points(pg2, pulseMat); pulses.frustumCulled = false; net.add(pulses);
 
  // ---------- ядро: пол с каустикой и кольца ----------
  const CORE = new THREE.Vector3(0, 0.2, -58);
@@ -341,6 +372,48 @@ async function start() {
  }
  buildText('ЗАДАЙТЕ|ВОПРОС');
 
+ // картинки кейсов из частиц: красный канал = глубина
+ function shape(draw, ox = 0, oy = 0, world = 4.6) {
+  const W = 900, H = 560, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'); g.lineCap = g.lineJoin = 'round'; draw(g, W, H);
+  const d = g.getImageData(0, 0, W, H).data, pts = [];
+  for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) { const k = (y * W + x) * 4; if (d[k + 3] > 120) pts.push(x, y, d[k]); }
+  const n = pts.length / 3, sc = world / W, out = new Float32Array(N * 4);
+  for (let i = 0; i < N; i++) { const j = (Math.random() * n | 0) * 3;
+   out[i * 4] = (pts[j] - W / 2) * sc + ox + (Math.random() - .5) * .02; out[i * 4 + 1] = -(pts[j + 1] - H / 2) * sc + oy + (Math.random() - .5) * .02;
+   out[i * 4 + 2] = -(255 - pts[j + 2]) / 255 * 1.4 + (Math.random() - .5) * .12; out[i * 4 + 3] = 1; }
+  const t = new THREE.DataTexture(out, S, S, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t;
+ }
+ const Z = k => `rgb(${255 - k * 70},0,0)`;
+ const rrS = (g, x, y, w, h, r) => { rr(g, x, y, w, h, r); g.stroke(); };
+ const SHAPES = [
+  // чат: пузыри над окном
+  shape((g, W, H) => { g.lineWidth = 7; g.strokeStyle = g.fillStyle = Z(0);
+   rrS(g, 60, 40, 420, 110, 40); rrS(g, 380, 190, 460, 110, 40); rrS(g, 60, 340, 260, 110, 40);
+   [130, 175, 220].forEach(x => { g.beginPath(); g.arc(x + 20, 395, 16, 0, 7); g.fill(); });
+   g.font = '800 54px Unbounded'; g.fillText('02:14', 120, 118); g.fillText('ЗАПИСАЛ', 430, 268); }, -0.2, 2.2, 4.0),
+  // звонок: волна и галочки
+  shape((g, W, H) => { g.fillStyle = Z(0);
+   for (let i = 0; i < 64; i++) { const x = 40 + i * 13, a = (Math.sin(i * .35) * .5 + .55) * (Math.sin(i * .11 + 1) * .4 + .6) * 170 + 8; rr(g, x, 230 - a, 7, a * 2, 3.5); g.fill(); }
+   g.strokeStyle = Z(2); g.lineWidth = 9; [0, 1, 2].forEach(k => { const x = 120 + k * 250; g.beginPath(); g.moveTo(x, 490); g.lineTo(x + 25, 515); g.lineTo(x + 70, 455); g.stroke(); }); }),
+  // отчёт: столбцы и линия
+  shape((g, W, H) => { g.fillStyle = Z(0); const v = [.35, .5, .42, .62, .58, .78, .95];
+   v.forEach((a, i) => { const h = a * 380, x = 70 + i * 115; rr(g, x, 520 - h, 64, h, 12); g.fill(); });
+   g.strokeStyle = Z(2); g.lineWidth = 8; g.beginPath(); v.forEach((a, i) => { const x = 102 + i * 115, y = 470 - a * 380 - 20; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+   g.fillStyle = Z(2); v.forEach((a, i) => { g.beginPath(); g.arc(102 + i * 115, 450 - a * 380, 13, 0, 7); g.fill(); });
+   g.font = '800 70px Unbounded'; g.fillText('+18%', 80, 80); }),
+  // заявки: три колонки карточек
+  shape((g, W, H) => { g.lineWidth = 7; [0, 1, 2].forEach(c => { for (let j = 0; j < 3 - (c === 2); j++) { const x = 50 + c * 285, y = 40 + j * 165 + (c === 1 ? 50 : 0);
+   g.strokeStyle = g.fillStyle = Z(c === 1 && j === 0 ? 2 : 0); rrS(g, x, y, 245, 130, 22); g.fillRect(x + 28, y + 38, 120, 12); g.fillRect(x + 28, y + 78, 70, 12); } }); }),
+  // документы: стопка листов
+  shape((g, W, H) => { g.lineWidth = 7; [2, 1, 0].forEach(k => { const x = 200 + k * 90, y = 30 + k * 40; g.strokeStyle = g.fillStyle = Z(2 - k);
+   g.save(); g.translate(x + 170, y + 230); g.rotate((k - 1) * .07); g.translate(-170, -230);
+   g.fillStyle = '#000'; g.globalCompositeOperation = 'destination-out'; rr(g, 0, 0, 340, 460, 18); g.fill(); g.globalCompositeOperation = 'source-over';
+   g.fillStyle = Z(2 - k); rrS(g, 0, 0, 340, 460, 18); for (let r = 0; r < 7; r++) g.fillRect(36, 60 + r * 48, r === 3 ? 150 : 260, 11);
+   if (k === 0) { g.lineWidth = 12; g.beginPath(); g.moveTo(220, 400); g.lineTo(250, 430); g.lineTo(305, 360); g.stroke(); }
+   g.restore(); }); }),
+ ];
+
  const NOISE = `
  vec4 permute(vec4 x){return mod(((x*34.)+1.)*x,289.);} vec4 taylorInvSqrt(vec4 r){return 1.79284291400159-.85373472095314*r;}
  float snoise(vec3 v){ const vec2 C=vec2(1./6.,1./3.); const vec4 D=vec4(0.,.5,1.,2.);
@@ -367,18 +440,19 @@ async function start() {
  const SIMHEAD = NOISE + CURL;
 
  const velShader = `
- uniform float uTime, uDt; uniform vec4 uW; uniform vec3 uHero, uFocus, uCore, uText, uMouse; uniform float uSide, uBurst; uniform sampler2D tText;
+ uniform float uTime, uDt; uniform vec4 uW; uniform vec3 uHero, uFocus, uCore, uText, uMouse; uniform float uSide, uBurst, uSMix, uShS; uniform sampler2D tText, tSA, tSB;
  ${SIMHEAD}
  void main(){
   vec2 uv=gl_FragCoord.xy/resolution.xy;
   vec4 P=texture2D(texturePosition,uv); vec3 p=P.xyz; vec3 v=texture2D(textureVelocity,uv).xyz;
   float r1=hash(uv), r2=hash(uv+1.7), r3=hash(uv+3.1);
   // кольцо-туман вокруг стеклянного тора
-  float a=r1*6.2832+uTime*(.15+r3*.2); float R=2.3+(r2-.5)*2.2; float tub=.5+r3*1.4;
-  vec3 tHero=uHero+vec3(cos(a)*R*1.9, (r2-.5)*tub*1.6 + sin(a*2.)*.3, sin(a)*R*.9);
+  float gx=(r1-.5)*2.; float band=(1.-gx*gx*.55);
+  vec3 tHero=uHero+vec3(gx*6.8, (r2-.5)*(r2-.5)*sign(r2-.5)*7.*band + sin(gx*2.6+uTime*.45)*.55, (r3-.5)*2.6);
   // шлейф у стекла кейса: поднимается и расходится
   float h=pow(r1,.8); float rad=.25+h*1.6; float b=r2*6.2832+uTime*.25;
-  vec3 tFocus=uFocus+vec3(uSide*.5+cos(b)*rad*(.6+h*.9), .6+h*4., sin(b)*rad*.7-.3);
+  vec3 sh=mix(texture2D(tSA,uv).xyz, texture2D(tSB,uv).xyz, uSMix)*uShS; sh+=vec3(sin(uTime*1.3+r1*40.),cos(uTime*1.1+r2*40.),sin(uTime*.9+r3*40.))*.018;
+  vec3 tFocus=uFocus+sh;
   // ядро: шар с волнами
   float ca=r1*6.2832+uTime*.35; float tr=pow(r2,.6)*.45*(1.+.6*sin(ca*3.+uTime)); float tb=r3*6.2832;
   vec3 rc=vec3(cos(ca),sin(ca),0.)*1.35; vec3 nrm=normalize(rc);
@@ -386,9 +460,9 @@ async function start() {
   // надпись
   vec4 T=texture2D(tText,uv); vec3 tTx=uText+T.xyz;
   vec3 tgt=tHero*uW.x+tFocus*uW.y+tCore*uW.z+tTx*uW.w;
-  float stiff=mix(1.6,6.,uW.w*T.w);
+  float lock=max(uW.w*T.w, uW.y*(1.-4.*uSMix*(1.-uSMix))); float stiff=mix(1.6,6.,lock);
   vec3 f=(tgt-p)*stiff;
-  float turb=mix(1.0,.25,uW.w*T.w);
+  float turb=mix(1.0,.12,lock);
   f+=curlN(p*.32+vec3(0.,0.,uTime*.06))*turb*(1.+uBurst*3.);
   vec3 dm=p-uMouse; float md=length(dm); f+=normalize(dm+.0001)*smoothstep(.8,0.,md)*9.;
   v+=f*uDt; v*=pow(.12,uDt);
@@ -400,7 +474,7 @@ async function start() {
  gpu.setVariableDependencies(velVar, [velVar, posVar]);
  gpu.setVariableDependencies(posVar, [velVar, posVar]);
  const VU = velVar.material.uniforms;
- Object.assign(VU, { uTime: { value: 0 }, uDt: { value: .016 }, uW: { value: new THREE.Vector4(1, 0, 0, 0) }, uHero: { value: ring.position.clone() }, uFocus: { value: new THREE.Vector3() }, uCore: { value: CORE.clone() }, uText: { value: new THREE.Vector3() }, uMouse: { value: new THREE.Vector3(999, 999, 999) }, uSide: { value: 1 }, uBurst: { value: 0 }, tText: { value: textTex } });
+ Object.assign(VU, { uTime: { value: 0 }, uDt: { value: .016 }, uW: { value: new THREE.Vector4(1, 0, 0, 0) }, uHero: { value: new THREE.Vector3(0, MOB ? 1.4 : .75, -4.2) }, uFocus: { value: new THREE.Vector3() }, uCore: { value: CORE.clone() }, uText: { value: new THREE.Vector3() }, uMouse: { value: new THREE.Vector3(999, 999, 999) }, uSide: { value: 1 }, uBurst: { value: 0 }, tText: { value: textTex }, tSA: { value: SHAPES[0] }, tSB: { value: SHAPES[0] }, uSMix: { value: 0 }, uShS: { value: MOB ? .62 : 1 } });
  posVar.material.uniforms.uDt = { value: .016 };
  const err = gpu.init(); if (err) throw new Error(err);
 
@@ -430,10 +504,10 @@ async function start() {
  // ---------- постобработка (только компьютер) ----------
  let composer = null, fin = null;
  if (!MOB) {
-  composer = new EffectComposer(renderer);
+  composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth * DPR, innerHeight * DPR, { samples: 4, type: THREE.HalfFloatType }));
   composer.setPixelRatio(DPR); composer.setSize(innerWidth, innerHeight);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.75, 0.6, 0.62); composer.addPass(bloom);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.8, 0.55, 0.5); composer.addPass(bloom);
   fin = new ShaderPass({
    uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uCA: { value: .006 }, uRes: { value: new THREE.Vector2(innerWidth, innerHeight) } },
    vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
@@ -507,7 +581,7 @@ async function start() {
   focusV.copy(SLABS[i0].position).lerp(SLABS[i1].position, smooth(0, 1, f));
   const side = (Math.round(si) % 2 ? -1 : 1);
   VU.uSide.value += (side - VU.uSide.value) * (1 - Math.pow(.05, dt));
-  VU.uFocus.value.copy(focusV);
+  VU.uFocus.value.copy(focusV); VU.tSA.value = SHAPES[i0]; VU.tSB.value = SHAPES[i1]; VU.uSMix.value = smooth(0, 1, f);
   VU.uW.value.copy(weights(ss));
   VU.uTime.value = t; VU.uDt.value = dt; posVar.material.uniforms.uDt.value = dt;
   burst *= Math.pow(.25, dt); VU.uBurst.value = burst;
@@ -523,7 +597,7 @@ async function start() {
 
   ring.rotation.set(.35 + Math.sin(t * .4) * .25 + mouseS.y * .3, -.5 + Math.sin(t * .27) * .45 + mouseS.x * .4, t * .1);
   SLABS.forEach((g, i) => { g.position.y += Math.sin(t * .6 + i) * .0009; g.rotation.y = -0.26 + Math.sin(i * 2.3) * 0.06 + Math.sin(t * .35 + i) * .05; g.children[2].rotation.z = Math.sin(t * .4 + i) * .08; });
-  rig.visible = floor.visible = ss > 4.4 && ss < 6.9; hero.visible = ring.visible = ss < 1.2;
+  rig.visible = floor.visible = ss > 4.4 && ss < 6.9; hero.visible = ss < 1.2; net.visible = ss < .7; netMat.uniforms.uTime.value = pulseMat.uniforms.uTime.value = t; net.rotation.y = Math.sin(t * .1) * .08 + mouseS.x * .05;
   rig.rotation.y = t * .15; floorMat.uniforms.uTime.value = t;
   L1.position.set(camera.position.x - 4, camera.position.y + 3, camera.position.z - 3);
   L2.position.set(camera.position.x + 5, camera.position.y - 2, camera.position.z - 6);
