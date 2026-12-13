@@ -597,7 +597,7 @@ async function start() {
 
   ring.rotation.set(.35 + Math.sin(t * .4) * .25 + mouseS.y * .3, -.5 + Math.sin(t * .27) * .45 + mouseS.x * .4, t * .1);
   SLABS.forEach((g, i) => { g.position.y += Math.sin(t * .6 + i) * .0009; g.rotation.y = -0.26 + Math.sin(i * 2.3) * 0.06 + Math.sin(t * .35 + i) * .05; g.children[2].rotation.z = Math.sin(t * .4 + i) * .08; });
-  rig.visible = floor.visible = ss > 4.4 && ss < 6.9; hero.visible = ss < 1.2; net.visible = ss < .7; netMat.uniforms.uTime.value = pulseMat.uniforms.uTime.value = t; net.rotation.y = Math.sin(t * .1) * .08 + mouseS.x * .05;
+  rig.visible = floor.visible = ss > 4.4 && ss < 6.9; hero.visible = ss < 1.2; net.visible = ss < .7; SLABS[0].visible = ss > .35; netMat.uniforms.uTime.value = pulseMat.uniforms.uTime.value = t; net.rotation.y = Math.sin(t * .1) * .08 + mouseS.x * .05;
   rig.rotation.y = t * .15; floorMat.uniforms.uTime.value = t;
   L1.position.set(camera.position.x - 4, camera.position.y + 3, camera.position.z - 3);
   L2.position.set(camera.position.x + 5, camera.position.y - 2, camera.position.z - 6);
