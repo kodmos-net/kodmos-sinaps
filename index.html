@@ -55,6 +55,8 @@ small{opacity:.72;font-size:12px}
 .live .bar{display:flex;bottom:max(4.5vh,env(safe-area-inset-bottom));z-index:4}
 .micro,.live #about p,.live #lab p,.live #cases button,.live #cases h2{font:500 clamp(11px,.86vw,15px)/1.55 var(--mono);text-transform:uppercase;letter-spacing:.04em;text-shadow:0 1px 6px #0008}
 .sound{gap:12px}
+#sndhint{position:fixed;left:50%;bottom:76px;transform:translate(-50%,8px);z-index:30;padding:9px 16px;border:1px solid #fff4;border-radius:20px;background:#10141a99;backdrop-filter:blur(10px);color:#eee;font-size:13px;opacity:0;pointer-events:none;transition:opacity .6s,transform .6s;white-space:nowrap}
+#sndhint.show{opacity:1;transform:translate(-50%,0)}
 .wave{height:20px;display:flex;align-items:center;gap:3px}
 .wave i{background:currentColor;width:1.5px;height:5px;animation:music .72s infinite alternate ease-in-out paused}
 .wave i:nth-child(2){height:13px;animation-delay:-.4s}
@@ -1314,14 +1316,24 @@ function setSound(on){
  sound.lastElementChild.textContent=on?'Звук вкл':'Звук выкл';
 }
 // Браузер даёт включить звук только после первого касания, клика или клавиши.
+const EV=['pointerdown','pointerup','click','touchstart','touchend','keydown','mousedown'];
+const hint=document.createElement('div');hint.id='sndhint';hint.textContent=mobile?'Коснитесь экрана, чтобы включить звук':'Кликните, чтобы включить звук';document.body.append(hint);
 function unlock(){
- if(!sfx){sfx=makeAudio();audio=sfx.A;gain=sfx.out}
- if(playing){audio.resume();gain.gain.setTargetAtTime(.9,audio.currentTime,.6)}
- if(audio.state==='running')for(const e of ['pointerdown','keydown','touchend'])removeEventListener(e,unlock,true);
+ if(!sfx){sfx=makeAudio();audio=sfx.A;gain=sfx.out;audio.onstatechange=check}
+ if(playing){audio.resume().then(check,()=>{});gain.gain.setTargetAtTime(.9,audio.currentTime,.6)}
+ check();
 }
-for(const e of ['pointerdown','keydown','touchend'])addEventListener(e,unlock,true);
-sound.onclick=()=>{unlock();setSound(!playing)};
+function check(){
+ const on=audio&&audio.state==='running';
+ hint.classList.toggle('show',!on&&playing);
+ if(on)EV.forEach(e=>removeEventListener(e,unlock,true));
+}
+EV.forEach(e=>addEventListener(e,unlock,true));
+sound.onclick=()=>{unlock();setSound(!playing);check()};
 setSound(true);
+// Если браузер разрешает звук без касания (сайт уже знаком), он включится сразу.
+try{unlock()}catch(e){}
+setTimeout(check,400);
 root.classList.add('live');
 resize();
 const readScroll=()=>target=progress(sat(scrollY/(unit*distance(ride)))*distance(ride));
