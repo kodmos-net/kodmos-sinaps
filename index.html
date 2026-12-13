@@ -233,30 +233,39 @@ async function start() {
 
  // ---------- кейсы: стеклянные панели с живой цветной заливкой и радужные «цветы» ----------
  const CASES = [
-  { word: 'НОЧЬЮ', sub: 'АССИСТЕНТ · 02:14', pal: ['#8B6CFF', '#5EE7FF', '#FF8CC6', '#1a1040'], ui: 'chat' },
-  { word: 'ЗВОНКИ', sub: 'РАЗБОР · 100%', pal: ['#FF3D8B', '#FF9A5E', '#8B6CFF', '#2a0820'], ui: 'wave' },
-  { word: '8:00', sub: 'ОТЧЁТ ВЛАДЕЛЬЦУ', pal: ['#FFB547', '#FF5E7A', '#FFE29A', '#2a1206'], ui: 'bars' },
-  { word: 'ЗАЯВКИ', sub: 'ОЧЕРЕДЬ · СЕГОДНЯ', pal: ['#3DFFB5', '#5EE7FF', '#C8FF5E', '#06201c'], ui: 'cards' },
-  { word: 'ДОКУМЕНТЫ', sub: 'РАСПОЗНАНО · 99,2%', pal: ['#5E8BFF', '#B86CFF', '#5EE7FF', '#0a0c30'], ui: 'docs' },
+  { word: 'НОЧЬЮ', sub: 'ассистент клиники · 02:14', pal: ['#8B6CFF', '#5EE7FF', '#FF8CC6', '#1a1040'], ui: 'chat', m: [['68%', 'ночных обращений', 'без администратора'], ['+19%', 'записей', 'за 3 месяца']] },
+  { word: 'ЗВОНКИ', sub: 'разбор по скрипту', pal: ['#FF3D8B', '#FF9A5E', '#8B6CFF', '#2a0820'], ui: 'wave', m: [['100%', 'звонков', 'вместо выборки 5%'], ['+11%', 'конверсия', 'в оплату']] },
+  { word: '8:00', sub: 'отчёт владельцу', pal: ['#FFB547', '#FF5E7A', '#FFE29A', '#2a1206'], ui: 'bars', m: [['6 ч', 'в неделю', 'экономит аналитик'], ['7/7', 'каждый день', 'без выходных']] },
+  { word: 'ЗАЯВКИ', sub: 'одна очередь', pal: ['#3DFFB5', '#5EE7FF', '#C8FF5E', '#06201c'], ui: 'cards', m: [['2 мин', 'от заявки', 'до ответа'], ['0', 'потерянных', 'обращений']] },
+  { word: 'ДОКУМЕНТЫ', sub: 'накладные и счета', pal: ['#5E8BFF', '#B86CFF', '#5EE7FF', '#0a0c30'], ui: 'docs', m: [['40×', 'быстрее', 'ручного ввода'], ['99,2%', 'точность', 'распознавания']] },
  ];
- // надпись и набросок интерфейса поверх заливки
- function overTex(c) {
-  return canvasTex(1024, 640, (g, w, h) => {
-   g.fillStyle = 'rgba(255,255,255,.9)'; g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 4;
-   if (c.ui === 'chat') { [[60, 70, 380], [440, 160, 420], [60, 250, 240]].forEach(([x, y, bw]) => { rr(g, x, y, bw, 62, 28); g.stroke(); }); }
-   if (c.ui === 'wave') { for (let i = 0; i < 46; i++) { const x = 60 + i * 20, a = (Math.sin(i * .37) * .5 + .55) * (Math.sin(i * .12 + 1) * .4 + .6) * 95 + 4; g.fillRect(x, 190 - a, 8, a * 2); } }
-   if (c.ui === 'bars') { [.35, .5, .42, .62, .58, .78, .95].forEach((a, i) => { const bh = a * 240; rr(g, 560 + i * 60, 330 - bh, 36, bh, 6); g.stroke(); }); }
-   if (c.ui === 'cards') { [0, 1, 2].forEach(k => { for (let j = 0; j < 2; j++) { rr(g, 60 + k * 300, 60 + j * 120 + (k === 1 ? 30 : 0), 260, 96, 16); g.stroke(); } }); }
-   if (c.ui === 'docs') { [0, 1, 2].forEach(k => { rr(g, 600 + k * 70, 40 + k * 26, 230, 290, 12); g.stroke(); }); for (let r = 0; r < 5; r++) g.fillRect(630, 90 + r * 40, r === 2 ? 90 : 170, 8); }
-   g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-   const fs = c.word.length > 7 ? 118 : 150;
-   g.font = `${fs}px Tiny5`; g.shadowColor = 'rgba(255,255,255,.8)'; g.shadowBlur = 18; g.fillStyle = '#fff';
-   g.fillText(c.word, w / 2, h - 150); g.shadowBlur = 0;
-   g.font = '36px Tiny5'; g.fillStyle = 'rgba(255,255,255,.85)'; g.fillText(c.sub, w / 2, h - 80);
+ // чёткая надпись на передней грани стекла
+ function softBack(g, x, y, w, h) { const r = g.createRadialGradient(x, y, 0, x, y, Math.max(w, h) / 2); r.addColorStop(0, 'rgba(6,4,20,.55)'); r.addColorStop(1, 'rgba(6,4,20,0)'); g.fillStyle = r; g.fillRect(x - w / 2, y - h / 2, w, h); }
+ function mainOver(c) {
+  return canvasTex(1024, 648, (g, w, h) => {
+   softBack(g, w / 2, h - 160, 980, 420);
+   g.fillStyle = 'rgba(255,255,255,.85)'; g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 4;
+   if (c.ui === 'chat') { [[70, 60, 380], [480, 140, 440], [70, 220, 250]].forEach(([x, y, bw]) => { rr(g, x, y, bw, 56, 26); g.stroke(); }); }
+   if (c.ui === 'wave') { for (let i = 0; i < 46; i++) { const x = 60 + i * 20, a = (Math.sin(i * .37) * .5 + .55) * (Math.sin(i * .12 + 1) * .4 + .6) * 85 + 4; g.fillRect(x, 170 - a, 8, a * 2); } }
+   if (c.ui === 'bars') { [.35, .5, .42, .62, .58, .78, .95].forEach((a, i) => { const bh = a * 220; rr(g, 560 + i * 60, 300 - bh, 36, bh, 6); g.stroke(); }); }
+   if (c.ui === 'cards') { [0, 1, 2].forEach(k => { for (let j = 0; j < 2; j++) { rr(g, 70 + k * 300, 50 + j * 110 + (k === 1 ? 26 : 0), 260, 88, 16); g.stroke(); } }); }
+   if (c.ui === 'docs') { [0, 1, 2].forEach(k => { rr(g, 640 + k * 60, 40 + k * 22, 200, 250, 12); g.stroke(); }); for (let r = 0; r < 5; r++) g.fillRect(665, 85 + r * 36, r === 2 ? 80 : 150, 8); }
+   g.textAlign = 'center'; g.fillStyle = '#fff';
+   g.font = `${c.word.length > 7 ? 128 : 160}px Tiny5`; g.fillText(c.word, w / 2, h - 150);
+   g.font = '44px Tiny5'; g.fillStyle = 'rgba(255,255,255,.92)'; g.fillText(c.sub.toUpperCase(), w / 2, h - 78);
   });
  }
- const FLUID_V = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
- const FLUID_F = `uniform float uTime, uSeed, uText, uBright; uniform vec3 c1,c2,c3,c4; uniform sampler2D tOver; varying vec2 vUv;
+ function metricOver(m, wpx, hpx) {
+  return canvasTex(wpx, hpx, (g, w, h) => {
+   softBack(g, w / 2, h / 2, w * 1.2, h * 1.1);
+   g.textAlign = 'center'; g.fillStyle = '#fff';
+   g.font = `${Math.round(h * .3)}px Tiny5`; g.fillText(m[0], w / 2, h * .52);
+   g.font = `${Math.round(h * .085)}px Tiny5`; g.fillStyle = 'rgba(255,255,255,.92)';
+   g.fillText(m[1].toUpperCase(), w / 2, h * .7); g.fillText(m[2].toUpperCase(), w / 2, h * .8);
+  });
+ }
+ const FLUID_V = `uniform float uFogD; varying vec2 vUv; varying float vFog; void main(){ vUv=uv; vec4 mv=modelViewMatrix*vec4(position,1.); float d=-mv.z*uFogD; vFog=1.-exp(-d*d); gl_Position=projectionMatrix*mv; }`;
+ const FLUID_F = `uniform float uTime, uSeed, uBright; uniform vec3 c1,c2,c3,c4, uFogC; varying vec2 vUv; varying float vFog;
   float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
   float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y); }
   float fbm(vec2 p){ float a=.5, s=0.; for(int i=0;i<4;i++){ s+=a*vn(p); p=p*2.03+vec2(1.7,9.2); a*=.5; } return s; }
@@ -265,71 +274,93 @@ async function start() {
    vec2 r=vec2(fbm(p+3.*q+vec2(1.7,9.2)+t*.7), fbm(p+3.*q+vec2(8.3,2.8)-t*.5));
    float f=fbm(p+3.*r);
    vec3 col=mix(c4,c1,smoothstep(.15,.65,f)); col=mix(col,c2,smoothstep(.35,.9,length(q))*.85); col=mix(col,c3,smoothstep(.55,.95,r.x)*.9);
-   col*=.55+f*.9;
-   vec4 o=texture2D(tOver,vUv); col=mix(col, vec3(1.), o.a*uText);
-   float scan=.92+.08*sin(vUv.y*640.); col*=scan;
+   col*=.5+f*.8; col*=.93+.07*sin(vUv.y*640.);
    float edge=smoothstep(0.,.04,vUv.x)*smoothstep(1.,.96,vUv.x)*smoothstep(0.,.05,vUv.y)*smoothstep(1.,.95,vUv.y);
-   gl_FragColor=vec4(col*uBright*(.35+.65*edge),1.); }`;
+   gl_FragColor=vec4(mix(col*uBright*(.35+.65*edge), uFogC, vFog),1.); }`;
  const FLUIDS = [];
- function fluid(w, h, pal, seed, over, bright = 1) {
+ function fluid(w, h, pal, seed, bright = 1) {
   const C = pal.map(x => new THREE.Color(x));
   const m = new THREE.ShaderMaterial({ vertexShader: FLUID_V, fragmentShader: FLUID_F, toneMapped: false,
-   uniforms: { uTime: { value: 0 }, uSeed: { value: seed }, uText: { value: over ? 1 : 0 }, uBright: { value: bright }, c1: { value: C[0] }, c2: { value: C[1] }, c3: { value: C[2] }, c4: { value: C[3] }, tOver: { value: over || null } } });
+   uniforms: { uTime: { value: 0 }, uSeed: { value: seed }, uBright: { value: bright }, c1: { value: C[0] }, c2: { value: C[1] }, c3: { value: C[2] }, c4: { value: C[3] }, uFogC: { value: scene.fog.color }, uFogD: { value: .06 } } });
   FLUIDS.push(m); return new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
  }
 
  // ---------- стекло ----------
- const glassMat = MOB ? new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: .1, transparent: true, opacity: .18, iridescence: 1, iridescenceIOR: 1.4, iridescenceThicknessRange: [200, 900], clearcoat: 1, envMapIntensity: 1.6 })
-  : new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: .14, transmission: 1, thickness: 1.1, ior: 1.5,
+ const glassMat = MOB ? new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: .1, transparent: true, opacity: .16, iridescence: 1, iridescenceIOR: 1.4, iridescenceThicknessRange: [200, 900], clearcoat: 1, envMapIntensity: 1.6 })
+  : new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: .16, transmission: 1, thickness: 1.1, ior: 1.5,
    iridescence: 1, iridescenceIOR: 1.4, iridescenceThicknessRange: [200, 900], envMapIntensity: 1.6, clearcoat: 1, clearcoatRoughness: .08, specularIntensity: 1 });
  if ('dispersion' in glassMat && !MOB) glassMat.dispersion = 5;
  const ring = new THREE.Object3D();
 
  function panel(w, h, pal, seed, over, bright) {
   const g = new THREE.Group();
-  const f = fluid(w * .93, h * .92, pal, seed, over, bright); f.position.z = -.03; g.add(f);
+  const fl = fluid(w * .93, h * .92, pal, seed, bright); fl.position.z = -.03; g.add(fl);
   const gl = new THREE.Mesh(new RoundedBoxGeometry(w, h, .14, 5, .12), glassMat); gl.position.z = .05; g.add(gl);
+  if (over) { const o = new THREE.Mesh(new THREE.PlaneGeometry(w * .93, h * .92), new THREE.MeshBasicMaterial({ map: over, transparent: true, depthWrite: false, color: new THREE.Color(.9, .9, .92) })); o.position.z = .135; g.add(o); }
   return g;
  }
 
- // радужный «цветок»: лепестки по спирали
- const petalGeo = new THREE.SphereGeometry(1, MOB ? 10 : 14, MOB ? 6 : 9);
- const petalMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: .2, roughness: .3, iridescence: 1, iridescenceIOR: 1.7, iridescenceThicknessRange: [250, 800], clearcoat: 1, clearcoatRoughness: .05, sheen: 1, sheenColor: new THREE.Color(0xff8cc6), sheenRoughness: .3, envMapIntensity: 1.1, emissive: 0x1a0830, emissiveIntensity: .35 });
- const BLOOMS = [];
- function bloomVine(height, tint, seed) {
-  const n = MOB ? 70 : 120, im = new THREE.InstancedMesh(petalGeo, petalMat, n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), col = new THREE.Color();
-  const tints = tint.map(x => new THREE.Color(x));
-  for (let k = 0; k < n; k++) {
-   const u = k / n, y = (u - .5) * height, cl = Math.sin(u * 9 + seed) * .5 + .5;
-   const a = k * 2.399 + seed, r = .12 + cl * .55 + Math.random() * .12;
-   const s = .08 + cl * .2 + Math.random() * .06;
-   e.set(Math.random() * 1.2 - .6, -a, Math.PI / 2 - .7 + Math.random() * .5); q.setFromEuler(e);
-   M.compose(new THREE.Vector3(Math.cos(a) * r, y + (Math.random() - .5) * .15, Math.sin(a) * r), q, new THREE.Vector3(s * .45, s * 1.6, s * .9));
-   im.setMatrixAt(k, M); col.copy(tints[k % tints.length]).multiplyScalar(.75).lerp(new THREE.Color(1, 1, 1), Math.random() * .12); im.setColorAt(k, col);
+ // нейрон: глянцевое тело, отростки и светящиеся нити к панелям, по нитям бегут импульсы
+ const neuMat = new THREE.MeshPhysicalMaterial({ color: 0xe8e4ff, metalness: .85, roughness: .16, iridescence: 1, iridescenceIOR: 1.8, iridescenceThicknessRange: [300, 900], clearcoat: 1, envMapIntensity: 1.6 });
+ const BLOOMS = [], PULSES = [];
+ const pulseGeo = new THREE.SphereGeometry(.045, 12, 8);
+ function neuron(pos, targets, color) {
+  const g = new THREE.Group(), body = new THREE.Group(); body.position.copy(pos); g.add(body);
+  body.add(new THREE.Mesh(new THREE.SphereGeometry(.3, 40, 28), neuMat));
+  for (let d = 0; d < 7; d++) {
+   const dir = new THREE.Vector3(Math.cos(d * 2.4), Math.sin(d * 1.7) * .9, Math.sin(d * 2.4) * .8).normalize();
+   const pts = [dir.clone().multiplyScalar(.22)]; let p = pts[0].clone();
+   for (let k = 1; k < 5; k++) { p = p.clone().add(dir.clone().multiplyScalar(.28)).add(new THREE.Vector3(Math.sin(d * 3 + k), Math.cos(d * 5 + k), Math.sin(d + k * 2)).multiplyScalar(.1)); pts.push(p); }
+   const tube = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, .045 - d * .002, 8);
+   // отросток сужается к концу
+   const pa = tube.attributes.position, c = new THREE.Vector3();
+   for (let v = 0; v < pa.count; v++) { const seg = Math.floor(v / 9) / 24; c.fromBufferAttribute(pa, v); const cp = new THREE.CatmullRomCurve3(pts).getPoint(seg); c.sub(cp).multiplyScalar(1 - seg * .8).add(cp); pa.setXYZ(v, c.x, c.y, c.z); }
+   body.add(new THREE.Mesh(tube, neuMat));
   }
-  const g = new THREE.Group(); g.add(im); BLOOMS.push(g); return g;
+  BLOOMS.push(body);
+  const glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(.7), transparent: true, opacity: .55, depthWrite: false });
+  const dot = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  targets.forEach((tg, k) => {
+   const mid = pos.clone().lerp(tg, .5).add(new THREE.Vector3(0, .5 - k * .4, .3));
+   const crv = new THREE.CatmullRomCurve3([pos.clone(), mid, tg.clone()]);
+   g.add(new THREE.Mesh(new THREE.TubeGeometry(crv, 48, .014, 6), glow));
+   for (let j = 0; j < 3; j++) { const m = new THREE.Mesh(pulseGeo, dot); g.add(m); PULSES.push({ m, crv, ph: j / 3 + k * .17 }); }
+  });
+  return g;
  }
 
- // группы кейсов: главная панель, соседние панели на разной глубине, цветок между ними
+ // у каждого кейса своя расстановка: [x, y, z, поворот, ширина, высота]
+ const LAY = [
+  { main: [0, 0, 0, 0], A: [2.0, -.95, .45, -.35, 1.3, 1.55], B: [-.35, 1.7, -1.5, .15, 1.75, 1.1], N: [1.95, 1.5, -1.0] },
+  { main: [-.2, -.2, 0, .08], A: [1.85, 1.45, -.6, -.25, 1.6, 1.0], B: [2.0, -1.3, .4, -.3, 1.5, .95], N: [-1.45, 1.45, -1.2] },
+  { main: [.1, .1, 0, -.06], A: [-1.15, 1.65, -1.0, .2, 1.45, 1.3], B: [2.05, -.7, .45, -.4, 1.2, 1.5], N: [1.75, 1.55, -.9] },
+  { main: [0, -.1, 0, .12], A: [-1.1, -1.5, .5, .25, 1.5, 1.0], B: [1.85, 1.35, -.4, -.3, 1.5, 1.0], N: [-1.65, .9, -.8] },
+  { main: [0, 0, 0, -.1], A: [1.85, .95, -.4, -.4, 1.25, 1.6], B: [2.0, -.95, .3, -.45, 1.25, 1.6], N: [-1.5, 1.4, -1.0] },
+ ];
+ if (!MOB) LAY.forEach(L => [L.A, L.B].forEach(P => { if (P[0] > 1) { P[0] -= .45; P[2] += .35; } }));
+ // на телефоне цифры над главной панелью, чтобы не уезжали за край
+ if (MOB) LAY.forEach((L, i) => { L.main = [0, -.35, 0, 0]; L.A = [-1.0, 1.55, -.5 + (i % 2) * .6, .15, 1.45, 1.0]; L.B = [1.05, 1.6, .1 - (i % 2) * .6, -.15, 1.45, 1.0]; L.N = [i % 2 ? -1.9 : 1.9, -1.6, -.8]; });
  const SLABS = [];
  CASES.forEach((c, i) => {
-  const grp = new THREE.Group();
+  const grp = new THREE.Group(), inner = new THREE.Group(); grp.add(inner);
   grp.position.set(MOB ? 0 : 1.6, 0.15 + Math.sin(i * 1.7) * 0.2, -12 - i * 8);
   grp.rotation.set(0.03, -0.22, 0.01); if (MOB) grp.scale.setScalar(0.7);
-  const main = panel(3.4, 2.15, c.pal, i * 7.3, overTex(c), 1.0); grp.add(main);
-  const nx = CASES[(i + 1) % 5].pal, pv = CASES[(i + 4) % 5].pal;
-  const back = panel(2.4, 1.6, pv, i * 3.1 + 20, null, .8); back.position.set(-3.3, 1.2, -2.2); back.rotation.y = .5; grp.add(back);
-  const side = panel(1.5, 2.1, nx, i * 5.7 + 40, null, .9); side.position.set(2.7, -.7, -.9); side.rotation.y = -.35; grp.add(side);
-  const vine = bloomVine(6.5, [c.pal[0], c.pal[2], '#FF4FA3', '#7B4DFF'], i * 1.3); vine.position.set(.95, .2, -1.5); grp.add(vine);
-  if (!MOB) { const v2 = bloomVine(4.5, [nx[0], '#FF4FA3', '#9B7BFF'], i * 2.1 + 5); v2.position.set(2.0, 1.9, -1.8); v2.scale.setScalar(.7); grp.add(v2); }
-  grp.userData = { main, back, side };
+  const L = LAY[i], nx = CASES[(i + 1) % 5].pal;
+  const main = panel(3.4, 2.15, c.pal, i * 7.3, mainOver(c), .85); main.position.set(L.main[0], L.main[1], L.main[2]); main.rotation.y = L.main[3]; inner.add(main);
+  const mk = (P, m, pal, seed) => { const p = panel(P[4], P[5], pal, seed, metricOver(m, Math.round(P[4] * 300), Math.round(P[5] * 300)), .6); p.position.set(P[0], P[1], P[2]); p.rotation.y = P[3]; inner.add(p); return p; };
+  const A = mk(L.A, c.m[0], [c.pal[1], c.pal[0], c.pal[2], c.pal[3]], i * 3.1 + 20);
+  const B = mk(L.B, c.m[1], [nx[0], c.pal[2], nx[1], c.pal[3]], i * 5.7 + 40);
+  inner.add(neuron(new THREE.Vector3(...L.N), [main.position.clone().add(new THREE.Vector3(0, 0, -.1)), A.position.clone().add(new THREE.Vector3(0, 0, -.1)), B.position.clone().add(new THREE.Vector3(0, 0, -.1))], c.pal[0]));
+  grp.userData = { inner, main, A, B, L };
   scene.add(grp); SLABS.push(grp);
  });
  const ANIM = CASES.map((c, i) => (pr, t) => {
-  const { main, back, side } = SLABS[i].userData;
-  const k = Math.max(-1, Math.min(1, pr));
-  main.position.set(k > 0 ? k * 2.6 : -k * .5, Math.sin(t * .6 + i) * .05, -Math.abs(k) * 1.2); main.rotation.set(Math.sin(t * .4 + i) * .03, k * .35, Math.sin(t * .3) * .02);
-  back.position.x = -3.3 - k * 1.2; side.position.x = 2.7 - k * 1.6; side.rotation.z = Math.sin(t * .5 + i) * .05;
+  const { inner, main, A, B, L } = SLABS[i].userData;
+  // пройденный кейс уезжает вправо и назад, а не на камеру
+  const k = Math.max(0, pr);
+  inner.position.set(k * k * 7 + Math.max(0, -pr) * -.4, -k * .8, -k * 2.5);
+  main.position.y = L.main[1] + Math.sin(t * .6 + i) * .05; main.rotation.x = Math.sin(t * .4 + i) * .03;
+  A.position.y = L.A[1] + Math.sin(t * .5 + i * 2) * .06; B.position.y = L.B[1] + Math.sin(t * .45 + i * 3) * .06;
  });
 
  // ---------- нейросеть: нейроны, связи и импульсы ----------
@@ -363,15 +394,15 @@ async function start() {
  // ---------- ядро: пол с каустикой и кольца ----------
  const CORE = new THREE.Vector3(0, 0.2, -58);
  const floorMat = new THREE.ShaderMaterial({
-  uniforms: { uTime: { value: 0 } }, transparent: true, depthWrite: false,
+  uniforms: { uTime: { value: 0 }, uFade: { value: 0 } }, transparent: true, depthWrite: false,
   vertexShader: `varying vec2 vUv; varying vec3 vW; void main(){ vUv=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-  fragmentShader: `uniform float uTime; varying vec2 vUv; varying vec3 vW;
+  fragmentShader: `uniform float uTime, uFade; varying vec2 vUv; varying vec3 vW;
    void main(){ vec2 q=vW.xz*.7; float t=uTime*.5; float L=0.;
     for(int n=0;n<3;n++){ q+=vec2(sin(q.y*1.3+t), cos(q.x*1.1-t*.8))*.55; L+=smoothstep(.22,.0,abs(sin(q.x)+sin(q.y))); }
     L=min(L,1.6);
     vec3 col=vec3(.02,.025,.09)+vec3(.25,.75,1.)*L*.32+vec3(.75,.35,1.)*L*L*.06;
     float d=length(vW.xz-vec2(${CORE.x.toFixed(1)},${CORE.z.toFixed(1)})); float a=smoothstep(16.,4.,d);
-    gl_FragColor=vec4(col, a); }`,
+    gl_FragColor=vec4(col, a*uFade); }`,
  });
  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40, 1, 1), floorMat);
  floor.rotation.x = -Math.PI / 2; floor.position.set(CORE.x, -2.4, CORE.z); scene.add(floor);
@@ -465,12 +496,12 @@ async function start() {
   // надпись
   vec4 T=texture2D(tText,uv); vec3 tTx=uText+T.xyz;
   vec3 tgt=tHero*uW.x+tFocus*uW.y+tCore*uW.z+tTx*uW.w;
-  float lock=uW.w*T.w; float stiff=mix(1.6,6.,lock);
+  float lock=uW.w*T.w; float stiff=mix(1.6,15.,lock);
   vec3 f=(tgt-p)*stiff;
   float turb=mix(1.0,.12,lock);
   f+=curlN(p*.32+vec3(0.,0.,uTime*.06))*turb*(1.+uBurst*3.);
   vec3 dm=p-uMouse; float md=length(dm); f+=normalize(dm+.0001)*smoothstep(.8,0.,md)*9.*step(.5,uW.w);
-  v+=f*uDt; v*=pow(.12,uDt);
+  v+=f*uDt; v*=pow(mix(.12,.03,lock),uDt);
   gl_FragColor=vec4(v,1.);
  }`;
  const posShader = `uniform float uDt; void main(){ vec2 uv=gl_FragCoord.xy/resolution.xy; vec4 p=texture2D(texturePosition,uv); vec3 v=texture2D(textureVelocity,uv).xyz; p.xyz+=v*uDt; gl_FragColor=p; }`;
@@ -512,7 +543,7 @@ async function start() {
   composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth * DPR, innerHeight * DPR, { samples: 4, type: THREE.HalfFloatType }));
   composer.setPixelRatio(DPR); composer.setSize(innerWidth, innerHeight);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.8, 0.55, 0.5); composer.addPass(bloom);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.55, 0.45, 0.6); composer.addPass(bloom);
   fin = new ShaderPass({
    uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uCA: { value: .006 }, uRes: { value: new THREE.Vector2(innerWidth, innerHeight) } },
    vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
@@ -571,7 +602,7 @@ async function start() {
  const bigt = document.getElementById('bigt');
  function loop(now) { if (!running) return; requestAnimationFrame(loop); try { frame(now); } catch (e) { console.error(e); } }
  function frame(now) {
-  const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
+  const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; t += dt;
   fpsN++; fpsT += dt; if (fpsT > 1) { window.__fps = fpsN / fpsT; fpsN = 0; fpsT = 0; }
   cur += (target - cur) * (fast ? 1 : 1 - Math.pow(.02, dt));
   const s = cur * (STATIONS - 1);
@@ -590,6 +621,8 @@ async function start() {
   VU.uFocus.value.copy(focusV); 
   VU.uW.value.copy(weights(ss)); pMat.uniforms.uVis.value = 1 - smooth(.25, .75, ss) * (1 - smooth(5.3, 5.8, ss));
   const pur = smooth(.3, 1, ss) * (1 - smooth(6.2, 6.9, ss)); bgMat.uniforms.uMix.value = pur; scene.fog.color.setRGB(.012 + .07 * pur, .012 + .04 * pur, .03 + .13 * pur); bgSph.position.copy(camera.position);
+  let fd = .11 - .05 * smooth(.2, .95, ss); fd -= .03 * smooth(5.2, 6, ss); scene.fog.density = fd; FLUIDS.forEach(m => m.uniforms.uFogD.value = fd); floorMat.uniforms.uFade.value = smooth(4.9, 5.8, ss);
+  PULSES.forEach(p => p.crv.getPoint(Math.abs(t * .35 + p.ph) % 1, p.m.position));
   FLUIDS.forEach(m => m.uniforms.uTime.value = t); BLOOMS.forEach((b, j) => b.rotation.y = t * .12 + j);
   VU.uTime.value = t; VU.uDt.value = dt; posVar.material.uniforms.uDt.value = dt;
   burst *= Math.pow(.25, dt); VU.uBurst.value = burst;
@@ -604,8 +637,8 @@ async function start() {
   pMat.uniforms.uFocusDist.value = camera.position.distanceTo(tmpL);
 
   ring.rotation.set(.35 + Math.sin(t * .4) * .25 + mouseS.y * .3, -.5 + Math.sin(t * .27) * .45 + mouseS.x * .4, t * .1);
-  SLABS.forEach((g, i) => { const pr = ss - 1 - i; g.visible = Math.abs(pr) < 1.25; if (g.visible) { g.rotation.y = -0.22 + Math.sin(t * .35 + i) * .04; ANIM[i](pr, t); } });
-  rig.visible = floor.visible = ss > 4.4 && ss < 6.9; hero.visible = false; bigt.classList.toggle('on', s < .38); net.visible = ss < .7; SLABS[0].visible = SLABS[0].visible && ss > .35; netMat.uniforms.uTime.value = pulseMat.uniforms.uTime.value = t; net.rotation.y = Math.sin(t * .1) * .08 + mouseS.x * .05;
+  SLABS.forEach((g, i) => { const pr = ss - 1 - i; g.visible = pr > -2.3 && pr < 1.3; if (g.visible) { g.rotation.y = -0.22 + Math.sin(t * .35 + i) * .04; ANIM[i](pr, t); } });
+  rig.visible = floor.visible = ss > 4.4 && ss < 6.9; hero.visible = false; bigt.classList.toggle('on', s < .38); net.visible = ss < .7;  netMat.uniforms.uTime.value = pulseMat.uniforms.uTime.value = t; net.rotation.y = Math.sin(t * .1) * .08 + mouseS.x * .05;
   rig.rotation.y = t * .15; floorMat.uniforms.uTime.value = t;
   L1.position.set(camera.position.x - 4, camera.position.y + 3, camera.position.z - 3);
   L2.position.set(camera.position.x + 5, camera.position.y - 2, camera.position.z - 6); L3.position.set(tmpL.x - 2, tmpL.y + 3.5, tmpL.z + 1.5);
