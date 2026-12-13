@@ -68,6 +68,11 @@ form input::placeholder{color:#6d6b88}
 .chips button{font:12px "JetBrains Mono";color:var(--dim);background:none;border:1px solid var(--line);border-radius:999px;padding:7px 12px;cursor:pointer}
 .chips button:hover{color:var(--ink);border-color:var(--acc)}
 #ans{min-height:44px;margin-top:14px;color:#C9C6E6;font-size:13px}
+.bigt{position:fixed;left:0;right:0;top:15vh;z-index:3;text-align:center;pointer-events:none;opacity:0;transform:translateY(-20px);transition:opacity .6s,transform .8s cubic-bezier(.2,.7,.2,1)}
+.bigt.on{opacity:1;transform:none}
+.bigt b{display:block;font:800 clamp(64px,13vw,210px)/1 Unbounded;letter-spacing:-.02em;background:linear-gradient(90deg,#FF8CC6 10%,#F4F1FF 50%,#8EF3FF 90%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 28px rgba(160,120,255,.35))}
+.bigt span{display:block;margin-top:18px;font:600 13px 'JetBrains Mono';letter-spacing:.3em;color:#8EF3FF}
+.static .bigt{position:relative;opacity:1;transform:none;padding-top:0}
 .note{position:fixed;left:28px;bottom:18px;z-index:4;font-size:10px;letter-spacing:.12em;color:#5d5b78;text-transform:uppercase}
 .static .panel{position:relative;opacity:1;transform:none!important;left:auto;right:auto;top:auto;bottom:auto;margin:0 auto 18vh;padding:0 22px;max-width:640px}
 .static #track{display:none}.static main{padding-top:20vh}
@@ -81,7 +86,12 @@ form input::placeholder{color:#6d6b88}
  .steps div{padding:10px 0}
  h2{font-size:30px}
  .met b{font-size:24px}
- .note{display:none}
+ .bigt{position:fixed;left:0;right:0;top:15vh;z-index:3;text-align:center;pointer-events:none;opacity:0;transform:translateY(-20px);transition:opacity .6s,transform .8s cubic-bezier(.2,.7,.2,1)}
+.bigt.on{opacity:1;transform:none}
+.bigt b{display:block;font:800 clamp(64px,13vw,210px)/1 Unbounded;letter-spacing:-.02em;background:linear-gradient(90deg,#FF8CC6 10%,#F4F1FF 50%,#8EF3FF 90%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 28px rgba(160,120,255,.35))}
+.bigt span{display:block;margin-top:18px;font:600 13px 'JetBrains Mono';letter-spacing:.3em;color:#8EF3FF}
+.static .bigt{position:relative;opacity:1;transform:none;padding-top:0}
+.note{display:none}
  .scroll{display:none}
 }
 </style>
@@ -103,6 +113,7 @@ form input::placeholder{color:#6d6b88}
 <div class="panel" id="p6"><div class="k">Как работаем</div><h2>Ваши данные остаются у вас</h2><div class="steps"><div><em>01</em><p><b>Находим одну задачу</b><span>Там, где больше всего ручной работы и потерь.</span></p></div><div><em>02</em><p><b>Пилот за 3 недели</b><span>Подключаем источники, учим на ваших правилах.</span></p></div><div><em>03</em><p><b>Считаем эффект</b><span>Сравниваем с тем, что было, и только потом масштабируем.</span></p></div></div></div>
 <div class="panel" id="p7"><div class="k" style="justify-content:center">Вопрос</div><h2>Спросите, что можно автоматизировать</h2><form class="act" id="ask"><input id="q" placeholder="Например: сколько стоит пилот?" autocomplete="off" enterkeyhint="send"><button class="b w" type="submit">Спросить</button></form><div class="chips act"><button data-q="Сколько стоит пилот?">Сколько стоит</button><button data-q="Как быстро запустим?">Сроки</button><button data-q="Где хранятся данные?">Данные</button><button data-q="Можно разбирать звонки?">Звонки</button></div><div id="ans"></div></div>
 </main>
+<div class="bigt" id="bigt" aria-hidden="true"><b>СИНАПС</b><span>НЕЙРОСЕТИ · АССИСТЕНТЫ · АВТОМАТИЗАЦИЯ</span></div>
 <div class="scroll" id="scr">ЛИСТАЙТЕ</div>
 <div class="note">Демо студии Kodmos · компания вымышленная</div>
 <div id="track"><section></section><section></section><section></section><section></section><section></section><section></section><section></section><section></section><section></section></div>
@@ -464,7 +475,7 @@ async function start() {
   vec3 f=(tgt-p)*stiff;
   float turb=mix(1.0,.12,lock);
   f+=curlN(p*.32+vec3(0.,0.,uTime*.06))*turb*(1.+uBurst*3.);
-  vec3 dm=p-uMouse; float md=length(dm); f+=normalize(dm+.0001)*smoothstep(.8,0.,md)*9.;
+  vec3 dm=p-uMouse; float md=length(dm); f+=normalize(dm+.0001)*smoothstep(.8,0.,md)*9.*step(.5,uW.w);
   v+=f*uDt; v*=pow(.12,uDt);
   gl_FragColor=vec4(v,1.);
  }`;
@@ -563,6 +574,7 @@ async function start() {
  }
  function smooth(a, b, x) { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); }
 
+ const bigt = document.getElementById('bigt');
  function loop(now) { if (!running) return; requestAnimationFrame(loop); try { frame(now); } catch (e) { console.error(e); } }
  function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
@@ -597,7 +609,7 @@ async function start() {
 
   ring.rotation.set(.35 + Math.sin(t * .4) * .25 + mouseS.y * .3, -.5 + Math.sin(t * .27) * .45 + mouseS.x * .4, t * .1);
   SLABS.forEach((g, i) => { g.position.y += Math.sin(t * .6 + i) * .0009; g.rotation.y = -0.26 + Math.sin(i * 2.3) * 0.06 + Math.sin(t * .35 + i) * .05; g.children[2].rotation.z = Math.sin(t * .4 + i) * .08; });
-  rig.visible = floor.visible = ss > 4.4 && ss < 6.9; hero.visible = ss < 1.2; net.visible = ss < .7; SLABS[0].visible = ss > .35; netMat.uniforms.uTime.value = pulseMat.uniforms.uTime.value = t; net.rotation.y = Math.sin(t * .1) * .08 + mouseS.x * .05;
+  rig.visible = floor.visible = ss > 4.4 && ss < 6.9; hero.visible = false; bigt.classList.toggle('on', s < .38); net.visible = ss < .7; SLABS[0].visible = ss > .35; netMat.uniforms.uTime.value = pulseMat.uniforms.uTime.value = t; net.rotation.y = Math.sin(t * .1) * .08 + mouseS.x * .05;
   rig.rotation.y = t * .15; floorMat.uniforms.uTime.value = t;
   L1.position.set(camera.position.x - 4, camera.position.y + 3, camera.position.z - 3);
   L2.position.set(camera.position.x + 5, camera.position.y - 2, camera.position.z - 6);
