@@ -1250,23 +1250,66 @@ function drawAnswer(finish){
  $('#reply').style.opacity=smooth(.65,1.14,elapsed);
  dirty=elapsed<1.33;
 }
-// Тихий синтезированный аккорд включается только по нажатию.
+// Эмбиент по нажатию: мягкая подложка по сценам, колокольчики на кейсах, глухо под водой.
 const sound=$('.sound');
-let audio,gain,playing=false;
-sound.onclick=()=>{
- if(!audio){
-  audio=new AudioContext();gain=audio.createGain();gain.gain.value=0;
-  gain.connect(audio.destination);
-  for(let [i,f] of [110,164.81,220.2,329.63,440,554.37].entries()){
-   const tone=audio.createOscillator(),amp=audio.createGain(),wave=audio.createOscillator(),depth=audio.createGain();
-   tone.frequency.value=f;
-   amp.gain.value=.11/(i+1);depth.gain.value=amp.gain.value*.7;
-   wave.frequency.value=.057+i*.026;wave.connect(depth).connect(amp.gain);
-   tone.connect(amp).connect(gain);tone.start();wave.start();
+let audio,gain,playing=false,sfx=null;
+function makeAudio(){
+ const A=new AudioContext(),out=A.createGain();out.gain.value=0;
+ const comp=A.createDynamicsCompressor();comp.threshold.value=-20;comp.ratio.value=3;
+ const tone=A.createBiquadFilter();tone.type='lowpass';tone.frequency.value=2400;tone.Q.value=.4;
+ out.connect(tone).connect(comp).connect(A.destination);
+ // Реверберация из затухающего шума.
+ const verb=A.createConvolver(),len=A.sampleRate*4.2,ir=A.createBuffer(2,len,A.sampleRate);
+ for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2)}
+ verb.buffer=ir;const wet=A.createGain();wet.gain.value=.55;verb.connect(wet).connect(out);
+ const dry=A.createGain();dry.gain.value=.5;dry.connect(out);
+ const bus=A.createGain();bus.connect(dry);bus.connect(verb);
+ const padF=A.createBiquadFilter();padF.type='lowpass';padF.frequency.value=700;padF.Q.value=.7;
+ const padG=A.createGain();padG.gain.value=.0;padF.connect(padG).connect(bus);
+ // Аккорды сцен: вступление, кейсы, лаборатория, вода, финал (D-лад, без резких интервалов).
+ const hz=m=>440*Math.pow(2,(m-69)/12);
+ const chords=[[38,50,57,62,69],[38,50,55,62,66],[36,48,55,60,67],[34,46,53,58,65],[38,50,57,62,66]];
+ const voices=[];
+ for(let v=0;v<5;v++){
+  const g=A.createGain();g.gain.value=v?.16/(1+v*.35):.22;g.connect(padF);
+  const pair=[-6,6].map(cents=>{const o=A.createOscillator();o.type=v?'triangle':'sine';o.detune.value=cents;o.frequency.value=hz(chords[0][v]);o.connect(g);o.start();return o});
+  voices.push(pair);
+ }
+ const lfo=A.createOscillator(),lfoG=A.createGain();lfo.frequency.value=.07;lfoG.gain.value=180;lfo.connect(lfoG).connect(padF.frequency);lfo.start();
+ // Шум для «вдоха» на вспышках и для воды.
+ const nb=A.createBuffer(1,A.sampleRate*2,A.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+ const noise=A.createBufferSource();noise.buffer=nb;noise.loop=true;
+ const nf=A.createBiquadFilter();nf.type='bandpass';nf.frequency.value=600;nf.Q.value=.8;
+ const ng=A.createGain();ng.gain.value=0;noise.connect(nf).connect(ng).connect(bus);noise.start();
+ const pent=[74,76,78,81,83,86,88,90,93];
+ function bell(m,vol=.09,when=0){
+  const t=A.currentTime+when,f=hz(m);
+  for(const [r,k,d] of [[1,1,2.6],[2.01,.35,1.2],[3.98,.12,.6]]){
+   const o=A.createOscillator(),g=A.createGain();o.type='sine';o.frequency.value=f*r;
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*k,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+   o.connect(g).connect(bus);o.start(t);o.stop(t+d+.05);
   }
  }
+ let scene=-1,lastCase=-1,lastPhrase='';
+ function update(p){
+  const t=A.currentTime;
+  const sc=p<2.4?0:p<9.9?1:p<12?2:p<13.3?3:4;
+  if(sc!==scene){scene=sc;voices.forEach((pair,v)=>pair.forEach(o=>o.frequency.setTargetAtTime(hz(chords[sc][v]),t,.9)))}
+  padG.gain.setTargetAtTime(.32,t,.6);
+  const under=smooth(11.97,12.6,p)*(1-smooth(13.1,13.6,p));
+  tone.frequency.setTargetAtTime(mix(2600,420,under),t,.25);
+  const flash=smooth(.08,.76,p)*(1-smooth(.85,1.56,p))+smooth(13.4,14,p)*(1-smooth(14,14.85,p));
+  ng.gain.setTargetAtTime(flash*.22+under*.05,t,.15);nf.frequency.setTargetAtTime(400+flash*1400,t,.2);
+  if(p>2.7&&p<9.9){const c=current(p);if(c!==lastCase){if(lastCase>=0)bell(pent[c],.08);lastCase=c}}else lastCase=-1;
+  if(phrase&&phrase!==lastPhrase){[0,2,4,7].forEach((k,i)=>bell(pent[k],.06,i*.11))}
+  lastPhrase=phrase;
+ }
+ return {A,out,update};
+}
+sound.onclick=()=>{
+ if(!sfx){sfx=makeAudio();audio=sfx.A;gain=sfx.out}
  audio.resume();playing=!playing;
- gain.gain.setTargetAtTime(playing?.42:0,audio.currentTime,.19);
+ gain.gain.setTargetAtTime(playing?.9:0,audio.currentTime,.4);
  sound.setAttribute('aria-pressed',playing);
  sound.setAttribute('aria-label',playing?'Выключить звук':'Включить звук');
  sound.lastElementChild.textContent=playing?'Звук вкл':'Звук выкл';
@@ -1328,6 +1371,7 @@ function tick(now){
  if(reduceDust&&detail>0)detail=max(0,detail-dt*1.6);
  // Изменение размера очищает буфер, поэтому рисуем после смены разрешения.
  paint(pos,time);
+ if(playing&&sfx)sfx.update(pos);
  renderer.render(scene,camera);
  requestAnimationFrame(tick);
 }
