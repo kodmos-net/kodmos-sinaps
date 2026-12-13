@@ -18,7 +18,7 @@ body{color:var(--ink);font-family:"JetBrains Mono",ui-monospace,monospace;font-s
  radial-gradient(60% 50% at 70% 30%,rgba(139,108,255,.35),transparent 70%),
  radial-gradient(50% 40% at 20% 80%,rgba(255,111,181,.25),transparent 70%),
  radial-gradient(40% 40% at 60% 90%,rgba(94,231,255,.18),transparent 70%),#030308}
-.static #fallback{display:block}.static #gl{display:none}
+.static #fallback{display:block}.static .shade{display:none}.static #gl{display:none}
 #track{position:relative;z-index:1;pointer-events:none}
 #track section{height:100vh;height:100svh}
 header{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:22px 28px;pointer-events:none}
@@ -37,12 +37,14 @@ header{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;justify-conten
 .k:before{content:"";width:22px;height:1px;background:currentColor}
 h1,h2{font-family:Unbounded;font-weight:800;letter-spacing:-.02em;line-height:1.02}
 h2{font-size:clamp(30px,3.6vw,54px);margin:14px 0 14px}
-.p{color:var(--dim);max-width:420px}
+.p{color:#C4C1DE;max-width:420px;text-shadow:0 1px 12px rgba(3,3,8,.9)}
+.shade{position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse 48% 62% at 0% 100%,rgba(3,3,8,.85),rgba(3,3,8,.5) 55%,rgba(3,3,8,0))}
+h1,h2{text-shadow:0 2px 24px rgba(3,3,8,.8)}
 .btns{display:flex;gap:12px;margin-top:26px;flex-wrap:wrap}
 .b{font:600 12px "JetBrains Mono";letter-spacing:.1em;text-transform:uppercase;border-radius:999px;padding:15px 24px;border:1px solid var(--line);color:var(--ink);background:rgba(10,10,20,.4);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);text-decoration:none;cursor:pointer}
 .b.w{background:var(--ink);color:#05050c;border-color:var(--ink)}
 #p0{left:28px;bottom:7vh;max-width:460px}
-#p0 .p{color:#B9B6D6}
+#p0 .p{color:#D2CFEA}
 .scroll{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:4;font-size:10px;letter-spacing:.3em;color:var(--dim);transition:opacity .5s}
 .case{left:28px;bottom:9vh;max-width:440px}
 .num{font-family:Unbounded;font-size:12px;color:var(--dim);letter-spacing:.1em}
@@ -85,7 +87,7 @@ form input::placeholder{color:#6d6b88}
 </style>
 <script defer src="https://kodmos.net/k.js"></script></head>
 <body>
-<canvas id="gl"></canvas><div id="fallback"></div>
+<canvas id="gl"></canvas><div id="fallback"></div><div class="shade"></div>
 <header>
  <a class="logo" href="#"><svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="10.5" stroke="#EDEBFF" stroke-width="2.2"/><circle cx="16" cy="16" r="3.2" fill="#8EF3FF"/><path d="M16 5.5V1.5M16 30.5v-4M5.5 16h-4M30.5 16h-4" stroke="#EDEBFF" stroke-width="2.2" stroke-linecap="round"/></svg>Синапс</a>
  <div class="pill"><span class="nav"><a href="#" data-go="1">Кейсы</a></span><span class="nav"><a href="#" data-go="6">Как работаем</a></span><a class="go" href="#" data-go="7">Спросить</a></div>
@@ -216,26 +218,26 @@ async function start() {
    g.fillStyle = gr; g.fillRect(0, 0, w, h);
    // мягкие пятна
    for (let i = 0; i < 5; i++) { const x = Math.random() * w, y = Math.random() * h, r = 120 + Math.random() * 220; const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, PAL[i % 4] + 'aa'); rg.addColorStop(1, PAL[i % 4] + '00'); g.fillStyle = rg; g.fillRect(0, 0, w, h); }
-   g.fillStyle = 'rgba(5,5,14,.55)'; g.fillRect(40, 40, w - 80, h - 80);
+   g.fillStyle = 'rgba(5,5,14,.72)'; g.fillRect(40, 40, w - 80, h - 80);
    g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 2; g.strokeRect(40, 40, w - 80, h - 80);
-   g.font = '600 22px "JetBrains Mono"'; g.fillStyle = 'rgba(237,235,255,.7)'; g.textAlign = 'left';
+   g.font = '600 26px "JetBrains Mono"'; g.fillStyle = 'rgba(237,235,255,.7)'; g.textAlign = 'left';
    g.fillText(kind, 70, 90);
    g.fillStyle = 'rgba(255,255,255,.12)';
    if (kind.startsWith('ЧАТ')) {
     const msg = [[0, 'Можно записаться на завтра?', '02:14'], [1, 'Да, свободно 10:30 и 16:00.', '02:14'], [0, '16:00', '02:15'], [1, 'Записал. Напомню за день.', '02:15']];
-    msg.forEach((m, i) => { const y = 130 + i * 92, bw = 520; const x = m[0] ? w - 70 - bw : 70; g.fillStyle = m[0] ? 'rgba(142,243,255,.22)' : 'rgba(255,255,255,.1)'; rr(g, x, y, bw, 66, 18); g.fill(); g.fillStyle = '#EDEBFF'; g.font = '400 24px "JetBrains Mono"'; g.fillText(m[1], x + 22, y + 42); });
+    msg.forEach((m, i) => { const y = 130 + i * 92, bw = 520; const x = m[0] ? w - 70 - bw : 70; g.fillStyle = m[0] ? 'rgba(142,243,255,.22)' : 'rgba(255,255,255,.1)'; rr(g, x, y, bw, 66, 18); g.fill(); g.fillStyle = '#EDEBFF'; g.font = '400 30px "JetBrains Mono"'; g.fillText(m[1], x + 22, y + 42); });
    } else if (kind.startsWith('ЗВОН')) {
     g.strokeStyle = '#8EF3FF'; g.lineWidth = 3; g.beginPath();
     for (let x = 70; x < w - 70; x += 6) { const a = Math.sin(x * .05) * Math.sin(x * .013) * 70 * (0.4 + Math.random() * .6); g.moveTo(x, 260 - a); g.lineTo(x, 260 + a); } g.stroke();
-    [['Приветствие', 1], ['Выявил потребность', 1], ['Назвал цену', 1], ['Отработал возражение', 0], ['Договорился о встрече', 0]].forEach((r, i) => { g.fillStyle = r[1] ? '#8EF3FF' : '#FF6FB5'; g.fillRect(70, 380 + i * 40, 14, 14); g.fillStyle = '#EDEBFF'; g.font = '400 22px "JetBrains Mono"'; g.fillText(r[0], 100, 393 + i * 40); });
+    [['Приветствие', 1], ['Выявил потребность', 1], ['Назвал цену', 1], ['Отработал возражение', 0], ['Договорился о встрече', 0]].forEach((r, i) => { g.fillStyle = r[1] ? '#8EF3FF' : '#FF6FB5'; g.fillRect(70, 380 + i * 40, 14, 14); g.fillStyle = '#EDEBFF'; g.font = '400 27px "JetBrains Mono"'; g.fillText(r[0], 100, 393 + i * 40); });
    } else if (kind.startsWith('ОТЧ')) {
     const v = [42, 55, 48, 66, 61, 78, 92];
     v.forEach((a, i) => { const bh = a * 3.6, x = 90 + i * 120; const gg = g.createLinearGradient(0, 540 - bh, 0, 540); gg.addColorStop(0, '#FFC46B'); gg.addColorStop(1, '#FF6FB5'); g.fillStyle = gg; rr(g, x, 540 - bh, 70, bh, 10); g.fill(); });
     g.fillStyle = '#EDEBFF'; g.font = '600 44px Unbounded'; g.fillText('+18%', w - 300, 140);
    } else if (kind.startsWith('ЗАЯВ')) {
-    ['НОВЫЕ', 'В РАБОТЕ', 'ГОТОВО'].forEach((c, i) => { const x = 70 + i * 300; g.fillStyle = 'rgba(237,235,255,.6)'; g.font = '600 20px "JetBrains Mono"'; g.fillText(c, x, 140); for (let j = 0; j < 3 - (i === 2 ? 1 : 0); j++) { g.fillStyle = j === 0 && i === 1 ? 'rgba(255,111,181,.35)' : 'rgba(255,255,255,.1)'; rr(g, x, 165 + j * 120, 270, 100, 14); g.fill(); g.fillStyle = '#EDEBFF'; g.font = '400 20px "JetBrains Mono"'; g.fillText(['Замена масла', 'Стук подвески', 'Диагностика', 'Тормоза'][(i + j) % 4], x + 18, 205 + j * 120); g.fillStyle = '#8EF3FF'; g.fillText(['4 200 ₽', '7 900 ₽', '1 500 ₽', '6 300 ₽'][(i + j) % 4], x + 18, 240 + j * 120); } });
+    ['НОВЫЕ', 'В РАБОТЕ', 'ГОТОВО'].forEach((c, i) => { const x = 70 + i * 300; g.fillStyle = 'rgba(237,235,255,.6)'; g.font = '600 20px "JetBrains Mono"'; g.fillText(c, x, 140); for (let j = 0; j < 3 - (i === 2 ? 1 : 0); j++) { g.fillStyle = j === 0 && i === 1 ? 'rgba(255,111,181,.35)' : 'rgba(255,255,255,.1)'; rr(g, x, 165 + j * 120, 270, 100, 14); g.fill(); g.fillStyle = '#EDEBFF'; g.font = '400 24px "JetBrains Mono"'; g.fillText(['Замена масла', 'Стук подвески', 'Диагностика', 'Тормоза'][(i + j) % 4], x + 18, 205 + j * 120); g.fillStyle = '#8EF3FF'; g.fillText(['4 200 ₽', '7 900 ₽', '1 500 ₽', '6 300 ₽'][(i + j) % 4], x + 18, 240 + j * 120); } });
    } else {
-    for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(70, 130 + i * 70, w - 140, 50); g.fillStyle = i === 3 ? '#FF6FB5' : '#8EF3FF'; g.fillRect(w - 170, 145 + i * 70, 80, 20); g.fillStyle = '#EDEBFF'; g.font = '400 22px "JetBrains Mono"'; g.fillText(['Накладная 1184', 'Счёт 0932', 'Накладная 1185', 'Счёт 0933 · расхождение', 'Акт 211', 'Накладная 1186'][i], 90, 163 + i * 70); }
+    for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(70, 130 + i * 70, w - 140, 50); g.fillStyle = i === 3 ? '#FF6FB5' : '#8EF3FF'; g.fillRect(w - 170, 145 + i * 70, 80, 20); g.fillStyle = '#EDEBFF'; g.font = '400 27px "JetBrains Mono"'; g.fillText(['Накладная 1184', 'Счёт 0932', 'Накладная 1185', 'Счёт 0933 · расхождение', 'Акт 211', 'Накладная 1186'][i], 90, 163 + i * 70); }
    }
    g.font = '800 64px Unbounded'; g.fillStyle = '#EDEBFF'; g.textAlign = 'right';
    g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 24;
@@ -261,8 +263,8 @@ async function start() {
  if ('dispersion' in glassMat && !MOB) glassMat.dispersion = 4;
 
  // стеклянное кольцо в первом экране
- const ring = new THREE.Mesh(new THREE.TorusGeometry(MOB ? 0.8 : 1.15, MOB ? 0.26 : 0.36, MOB ? 48 : 96, MOB ? 96 : 192), glassMat);
- ring.position.set(MOB ? 0.9 : 1.55, MOB ? 1.35 : 0.85, 0.4); scene.add(ring);
+ const ring = new THREE.Mesh(new THREE.TorusGeometry(MOB ? 1.5 : 2.1, MOB ? 0.42 : 0.55, MOB ? 48 : 96, MOB ? 96 : 192), glassMat);
+ ring.position.set(MOB ? 0.2 : 2.3, MOB ? 1.6 : 1.0, MOB ? -4.2 : -4.6); scene.add(ring);
 
  // стёкла кейсов
  const SLABS = [];
@@ -270,13 +272,13 @@ async function start() {
  CASES.forEach((c, i) => {
   const grp = new THREE.Group();
   const side = i % 2 ? -1 : 1;
-  grp.position.set(side * (MOB ? 0.15 : 1.25), 0.15 + Math.sin(i * 1.7) * 0.35, -12 - i * 8);
-  grp.rotation.set(0.05 * side, -0.32 * side, 0.04 * side); if (MOB) grp.scale.setScalar(0.72);
+  grp.position.set(MOB ? 0 : 1.6, 0.15 + Math.sin(i * 1.7) * 0.2, -12 - i * 8);
+  grp.rotation.set(0.04, -0.26 + Math.sin(i * 2.3) * 0.06, 0.02); if (MOB) grp.scale.setScalar(0.72);
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 1.94), new THREE.MeshBasicMaterial({ map: uiTex(c[0], c[1], c[2]), toneMapped: false }));
-  scr.position.z = -0.35; grp.add(scr);
+  scr.position.z = 0.095; grp.add(scr);
   const gl = new THREE.Mesh(slabGeo, glassMat); grp.add(gl);
   // второе стекло позади, как в стопке
-  const back = new THREE.Mesh(slabGeo, glassMat); back.scale.setScalar(0.62); back.position.set(-side * 2.5, -0.55, -0.4); back.rotation.y = 0.5 * side; grp.add(back);
+  const back = new THREE.Mesh(slabGeo, glassMat); back.scale.setScalar(0.62); back.position.set(2.6, -0.5, -0.2); back.rotation.y = -0.45; grp.add(back);
   scene.add(grp); SLABS.push(grp);
  });
 
@@ -308,7 +310,7 @@ async function start() {
   rig.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(crv.getPoints(30)), cableMat));
  }
  const coreGlass = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.0, 4.2, 64, 1, true), glassMat);
- coreGlass.position.y = 0.2; rig.add(coreGlass);
+ coreGlass.position.y = 0.2;
 
  // ---------- частицы на видеокарте ----------
  const S = MOB ? 128 : 256; const N = S * S;
@@ -372,7 +374,7 @@ async function start() {
   vec4 P=texture2D(texturePosition,uv); vec3 p=P.xyz; vec3 v=texture2D(textureVelocity,uv).xyz;
   float r1=hash(uv), r2=hash(uv+1.7), r3=hash(uv+3.1);
   // кольцо-туман вокруг стеклянного тора
-  float a=r1*6.2832+uTime*(.15+r3*.2); float R=1.25+(r2-.5)*1.6; float tub=.5+r3*1.4;
+  float a=r1*6.2832+uTime*(.15+r3*.2); float R=2.3+(r2-.5)*2.2; float tub=.5+r3*1.4;
   vec3 tHero=uHero+vec3(cos(a)*R*1.9, (r2-.5)*tub*1.6 + sin(a*2.)*.3, sin(a)*R*.9);
   // шлейф у стекла кейса: поднимается и расходится
   float h=pow(r1,.8); float rad=.25+h*1.6; float b=r2*6.2832+uTime*.25;
@@ -386,9 +388,9 @@ async function start() {
   vec3 tgt=tHero*uW.x+tFocus*uW.y+tCore*uW.z+tTx*uW.w;
   float stiff=mix(1.6,6.,uW.w*T.w);
   vec3 f=(tgt-p)*stiff;
-  float turb=mix(1.8,.25,uW.w*T.w);
+  float turb=mix(1.0,.25,uW.w*T.w);
   f+=curlN(p*.32+vec3(0.,0.,uTime*.06))*turb*(1.+uBurst*3.);
-  vec3 dm=p-uMouse; float md=length(dm); f+=normalize(dm+.0001)*smoothstep(1.6,0.,md)*14.;
+  vec3 dm=p-uMouse; float md=length(dm); f+=normalize(dm+.0001)*smoothstep(.8,0.,md)*9.;
   v+=f*uDt; v*=pow(.12,uDt);
   gl_FragColor=vec4(v,1.);
  }`;
@@ -410,25 +412,20 @@ async function start() {
  pg.setAttribute('rnd', new THREE.BufferAttribute(rnd, 1));
  const pMat = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  uniforms: { tPos: { value: null }, tVel: { value: null }, uSize: { value: (MOB ? 30 : 22) * DPR }, uTime: { value: 0 }, uText: { value: 0 }, uFocusDist: { value: 9 }, uBoost: { value: MOB ? 2.2 : 1 } },
-  vertexShader: `uniform sampler2D tPos, tVel; uniform float uSize, uTime, uText, uFocusDist; attribute vec2 ref; attribute float rnd; varying vec3 vC; varying float vA, vB;
+  uniforms: { tPos: { value: null }, tVel: { value: null }, uSize: { value: (MOB ? 20 : 22) * DPR }, uTime: { value: 0 }, uText: { value: 0 }, uFocusDist: { value: 9 }, uBoost: { value: MOB ? 1.15 : 1 }, uHue: { value: 0 } },
+  vertexShader: `uniform sampler2D tPos, tVel; uniform float uSize, uTime, uText, uFocusDist, uHue; attribute vec2 ref; attribute float rnd; varying vec3 vC; varying float vA, vB;
    vec3 pal(float t){ t=fract(t); vec3 a=vec3(1.,.44,.71), b=vec3(.55,.42,1.), c=vec3(.37,.9,1.), d=vec3(1.,.77,.42);
     return t<.25?mix(a,b,t*4.):t<.5?mix(b,c,(t-.25)*4.):t<.75?mix(c,d,(t-.5)*4.):mix(d,a,(t-.75)*4.); }
    void main(){ vec3 p=texture2D(tPos,ref).xyz; vec3 v=texture2D(tVel,ref).xyz; vec4 mv=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv;
     float d=-mv.z; float blur=clamp(abs(d-uFocusDist)/uFocusDist,0.,1.);
-    float sz=uSize*(.35+rnd*rnd*1.6)*(1.+blur*2.2)/d; gl_PointSize=clamp(sz,1.,80.);
-    float sp=length(v); vC=mix(pal(rnd+uTime*.02+p.y*.03), vec3(1.), clamp(sp*.03,0.,.3)); vC=mix(vC, vec3(.85,.97,1.), uText*.55);
-    vA=(.55+rnd*.45)*(1.-blur*.75)*smoothstep(.4,1.5,d); vB=blur; }`,
-  fragmentShader: `uniform float uBoost; varying vec3 vC; varying float vA, vB; void main(){ vec2 c=gl_PointCoord-.5; float r=length(c); float core=smoothstep(.5,.0,r); float a=mix(pow(core,2.2), smoothstep(.5,.35,r)*.35, vB); if(a<.01) discard; gl_FragColor=vec4(vC*a*vA*.75*uBoost, a*vA); }`,
+    float sz=uSize*(.35+rnd*rnd*1.3)*(1.+blur*.8)/d; gl_PointSize=clamp(sz,1.,80.);
+    float sp=length(v); vC=pal(rnd*.42+uHue+uTime*.015+p.y*.02); vC=mix(vC, vec3(1.), clamp(sp*.02,0.,.15)); vC=mix(vC, vec3(.9,.97,1.), uText*.8);
+    vA=(.55+rnd*.45)*(1.-blur*.9)*smoothstep(.4,1.5,d); vB=blur; }`,
+  fragmentShader: `uniform float uBoost; varying vec3 vC; varying float vA, vB; void main(){ vec2 c=gl_PointCoord-.5; float r=length(c); float core=smoothstep(.5,.0,r); float a=mix(pow(core,2.2), smoothstep(.5,.35,r)*.35, vB); if(a<.01) discard; gl_FragColor=vec4(vC*a*vA*1.7*uBoost, a*vA); }`,
  });
  const points = new THREE.Points(pg, pMat); points.frustumCulled = false; scene.add(points);
 
- // пыль в глубине
- const dustN = MOB ? 900 : 4000; const dg = new THREE.BufferGeometry(); const dp = new Float32Array(dustN * 3);
- for (let i = 0; i < dustN; i++) { dp[i * 3] = (Math.random() - .5) * 40; dp[i * 3 + 1] = (Math.random() - .5) * 20; dp[i * 3 + 2] = 10 - Math.random() * 90; }
- dg.setAttribute('position', new THREE.BufferAttribute(dp, 3));
- const dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0x9a96d8, size: MOB ? 0.05 : 0.035, transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending }));
- scene.add(dust);
+
 
  // ---------- постобработка (только компьютер) ----------
  let composer = null, fin = null;
@@ -436,15 +433,15 @@ async function start() {
   composer = new EffectComposer(renderer);
   composer.setPixelRatio(DPR); composer.setSize(innerWidth, innerHeight);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.85, 0.75, 0.18); composer.addPass(bloom);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.75, 0.6, 0.62); composer.addPass(bloom);
   fin = new ShaderPass({
-   uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uCA: { value: .012 }, uRes: { value: new THREE.Vector2(innerWidth, innerHeight) } },
+   uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uCA: { value: .006 }, uRes: { value: new THREE.Vector2(innerWidth, innerHeight) } },
    vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
    fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uCA; uniform vec2 uRes; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
     void main(){ vec2 d=vUv-.5; float r2=dot(d,d); vec2 o=d*uCA*(.3+r2*3.);
      vec3 c=vec3(texture2D(tDiffuse,vUv+o).r, texture2D(tDiffuse,vUv).g, texture2D(tDiffuse,vUv-o).b);
-     c*=1.-smoothstep(.25,.85,r2*1.6)*.55; c+=(h(vUv*uRes+fract(uTime)*91.)-.5)*.045; gl_FragColor=vec4(c,1.); }`,
+     c*=1.-smoothstep(.25,.85,r2*1.6)*.55; c+=(h(vUv*uRes+fract(uTime)*91.)-.5)*.03; gl_FragColor=vec4(c,1.); }`,
   });
   composer.addPass(fin);
   composer.addPass(new OutputPass());
@@ -453,7 +450,7 @@ async function start() {
  // ---------- камера по прокрутке ----------
  const camPts = [], lookPts = [];
  camPts.push(new THREE.Vector3(0, MOB ? 0.6 : 0.2, MOB ? 10.5 : 8.2)); lookPts.push(new THREE.Vector3(0, MOB ? 0.6 : 0.1, 0));
- SLABS.forEach((s, i) => { const ox = MOB ? 0 : -1.7; camPts.push(new THREE.Vector3(s.position.x + ox, s.position.y + 0.25, s.position.z + (MOB ? 6.4 : 6.6))); lookPts.push(new THREE.Vector3(s.position.x + ox, s.position.y - (MOB ? 0.9 : 0), s.position.z)); });
+ SLABS.forEach((s, i) => { const ox = MOB ? 0 : -1.6; camPts.push(new THREE.Vector3(s.position.x + ox, s.position.y + 0.25, s.position.z + (MOB ? 6.4 : 6.6))); lookPts.push(new THREE.Vector3(s.position.x + ox, s.position.y - (MOB ? 0.9 : 0), s.position.z)); });
  camPts.push(new THREE.Vector3(MOB ? 0 : 3.3, 1.2, CORE.z + (MOB ? 13 : 12))); lookPts.push(new THREE.Vector3(MOB ? 0 : 3.1, MOB ? -1.6 : 0.4, CORE.z));
  const TXT = new THREE.Vector3(0, MOB ? 1.6 : 1.4, -76);
  camPts.push(new THREE.Vector3(0, TXT.y - 0.3, TXT.z + (MOB ? 11 : 9))); lookPts.push(new THREE.Vector3(0, TXT.y - (MOB ? 1.6 : 1.5), TXT.z));
@@ -498,11 +495,11 @@ async function start() {
   fpsN++; fpsT += dt; if (fpsT > 1) { window.__fps = fpsN / fpsT; fpsN = 0; fpsT = 0; }
   cur += (target - cur) * (fast ? 1 : 1 - Math.pow(.02, dt));
   const s = cur * (STATIONS - 1);
-  const ss = Math.min(STATIONS - 1, Math.max(0, stair(Math.max(0, s)) || 0));
+  const ss = Math.min(STATIONS - 1, Math.max(0, s || 0));
   const u = ss / (STATIONS - 1);
   camCurve.getPoint(u, tmpC); lookCurve.getPoint(u, tmpL);
   mouseS.lerp(mouse, 1 - Math.pow(.05, dt));
-  tmpC.x += mouseS.x * (MOB ? .15 : .45); tmpC.y += mouseS.y * (MOB ? .1 : .3);
+  tmpC.x += mouseS.x * (MOB ? .15 : .45) + Math.sin(t * .23) * .25; tmpC.y += mouseS.y * (MOB ? .1 : .3) + Math.sin(t * .31) * .12; tmpC.z += Math.sin(t * .17) * .35;
   camera.position.copy(tmpC); camera.lookAt(tmpL);
 
   // какое стекло сейчас главное
@@ -519,11 +516,13 @@ async function start() {
   gpu.compute();
   pMat.uniforms.tPos.value = gpu.getCurrentRenderTarget(posVar).texture;
   pMat.uniforms.tVel.value = gpu.getCurrentRenderTarget(velVar).texture;
+  const hueT = ss < .6 ? 0 : ss > 5.5 ? .55 : [0, .1, .35, .62, .3, .5][Math.min(5, Math.round(si) + 1)];
+  pMat.uniforms.uHue.value += (hueT - pMat.uniforms.uHue.value) * (1 - Math.pow(.2, dt));
   pMat.uniforms.uTime.value = t; pMat.uniforms.uText.value = VU.uW.value.w;
   pMat.uniforms.uFocusDist.value = camera.position.distanceTo(tmpL);
 
   ring.rotation.set(.35 + Math.sin(t * .4) * .25 + mouseS.y * .3, -.5 + Math.sin(t * .27) * .45 + mouseS.x * .4, t * .1);
-  SLABS.forEach((g, i) => { g.position.y += Math.sin(t * .6 + i) * .0009; g.children[2].rotation.z = Math.sin(t * .4 + i) * .08; });
+  SLABS.forEach((g, i) => { g.position.y += Math.sin(t * .6 + i) * .0009; g.rotation.y = -0.26 + Math.sin(i * 2.3) * 0.06 + Math.sin(t * .35 + i) * .05; g.children[2].rotation.z = Math.sin(t * .4 + i) * .08; });
   rig.visible = floor.visible = ss > 4.4 && ss < 6.9; hero.visible = ring.visible = ss < 1.2;
   rig.rotation.y = t * .15; floorMat.uniforms.uTime.value = t;
   L1.position.set(camera.position.x - 4, camera.position.y + 3, camera.position.z - 3);
