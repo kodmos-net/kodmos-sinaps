@@ -7,7 +7,7 @@
 <meta name="description" content="Синапс внедряет нейросети в работу бизнеса: ассистенты, разбор звонков, отчёты. Демо студии Kodmos.">
 <meta name="theme-color" content="#030308">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap&subset=cyrillic" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Tiny5&family=Unbounded:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap&subset=cyrillic" rel="stylesheet">
 <style>
 :root{--ink:#EDEBFF;--dim:#8C8AA8;--line:rgba(237,235,255,.14);--acc:#8EF3FF;--pink:#FF6FB5}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -180,7 +180,7 @@ async function start() {
   ({ ShaderPass } = await import('three/addons/postprocessing/ShaderPass.js'));
   ({ OutputPass } = await import('three/addons/postprocessing/OutputPass.js'));
  }
- try { await Promise.all([document.fonts.load('800 100px Unbounded'), document.fonts.load('600 40px "JetBrains Mono"'), document.fonts.load('400 40px "JetBrains Mono"')]); } catch (e) {}
+ try { await Promise.all([document.fonts.load('800 100px Unbounded'), document.fonts.load('40px Tiny5'), document.fonts.load('600 40px "JetBrains Mono"'), document.fonts.load('400 40px "JetBrains Mono"')]); } catch (e) {}
 
  const canvas = document.getElementById('gl');
  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !MOB, powerPreference: 'high-performance' });
@@ -197,6 +197,12 @@ async function start() {
  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
  const camera = new THREE.PerspectiveCamera(MOB ? 58 : 42, innerWidth / innerHeight, 0.1, 200);
 
+ const bgMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uMix: { value: 0 } },
+  vertexShader: `varying vec3 vD; void main(){ vD=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `uniform float uMix; varying vec3 vD; void main(){ float y=vD.y; vec3 top=vec3(.012,.012,.03), low=mix(top, vec3(.22,.14,.44), uMix), mid=mix(top, vec3(.07,.045,.17), uMix);
+   vec3 c=mix(low, mid, smoothstep(-.35,.05,y)); c=mix(c, top, smoothstep(.05,.45,y)); c+=vec3(.25,.1,.3)*uMix*pow(max(0.,1.-abs(vD.x+.4)),6.)*smoothstep(.3,-.3,y)*.6; gl_FragColor=vec4(c,1.); }` });
+ const bgSph = new THREE.Mesh(new THREE.SphereGeometry(150, 32, 16), bgMat); bgSph.renderOrder = -1; scene.add(bgSph);
+ const L3 = new THREE.PointLight(0xb98cff, 22, 25); scene.add(L3);
  // свет: цветные точки дают радужные блики на стекле
  const L1 = new THREE.PointLight(0xff6fb5, 40, 30); L1.position.set(-4, 3, 4); scene.add(L1);
  const L2 = new THREE.PointLight(0x5ee7ff, 40, 30); L2.position.set(5, -2, 2); scene.add(L2);
@@ -223,77 +229,107 @@ async function start() {
  const hero = new THREE.Mesh(new THREE.PlaneGeometry(heroW, heroW / 2), new THREE.MeshBasicMaterial({ map: heroTex, transparent: true, toneMapped: false, depthWrite: false, color: new THREE.Color(.82, .82, .82) }));
  hero.position.set(0, MOB ? 1.5 : 0.75, -2.2); scene.add(hero);
 
- // экраны внутри стёкол: интерфейсы
- function uiTex(kind, title, hue) {
-  return canvasTex(1024, 640, (g, w, h) => {
-   const gr = g.createLinearGradient(0, 0, w, h);
-   gr.addColorStop(0, hue[0]); gr.addColorStop(1, hue[1]);
-   g.fillStyle = gr; g.fillRect(0, 0, w, h);
-   // мягкие пятна
-   for (let i = 0; i < 5; i++) { const x = Math.random() * w, y = Math.random() * h, r = 120 + Math.random() * 220; const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, PAL[i % 4] + 'aa'); rg.addColorStop(1, PAL[i % 4] + '00'); g.fillStyle = rg; g.fillRect(0, 0, w, h); }
-   g.fillStyle = 'rgba(5,5,14,.72)'; g.fillRect(40, 40, w - 80, h - 80);
-   g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 2; g.strokeRect(40, 40, w - 80, h - 80);
-   g.font = '600 26px "JetBrains Mono"'; g.fillStyle = 'rgba(237,235,255,.7)'; g.textAlign = 'left';
-   g.fillText(kind, 70, 90);
-   g.fillStyle = 'rgba(255,255,255,.12)';
-   if (kind.startsWith('ЧАТ')) {
-    const msg = [[0, 'Можно записаться на завтра?', '02:14'], [1, 'Да, свободно 10:30 и 16:00.', '02:14'], [0, '16:00', '02:15'], [1, 'Записал. Напомню за день.', '02:15']];
-    msg.forEach((m, i) => { const y = 130 + i * 92, bw = 520; const x = m[0] ? w - 70 - bw : 70; g.fillStyle = m[0] ? 'rgba(142,243,255,.22)' : 'rgba(255,255,255,.1)'; rr(g, x, y, bw, 66, 18); g.fill(); g.fillStyle = '#EDEBFF'; g.font = '400 30px "JetBrains Mono"'; g.fillText(m[1], x + 22, y + 42); });
-   } else if (kind.startsWith('ЗВОН')) {
-    g.strokeStyle = '#8EF3FF'; g.lineWidth = 3; g.beginPath();
-    for (let x = 70; x < w - 70; x += 6) { const a = Math.sin(x * .05) * Math.sin(x * .013) * 70 * (0.4 + Math.random() * .6); g.moveTo(x, 260 - a); g.lineTo(x, 260 + a); } g.stroke();
-    [['Приветствие', 1], ['Выявил потребность', 1], ['Назвал цену', 1], ['Отработал возражение', 0], ['Договорился о встрече', 0]].forEach((r, i) => { g.fillStyle = r[1] ? '#8EF3FF' : '#FF6FB5'; g.fillRect(70, 380 + i * 40, 14, 14); g.fillStyle = '#EDEBFF'; g.font = '400 27px "JetBrains Mono"'; g.fillText(r[0], 100, 393 + i * 40); });
-   } else if (kind.startsWith('ОТЧ')) {
-    const v = [42, 55, 48, 66, 61, 78, 92];
-    v.forEach((a, i) => { const bh = a * 3.6, x = 90 + i * 120; const gg = g.createLinearGradient(0, 540 - bh, 0, 540); gg.addColorStop(0, '#FFC46B'); gg.addColorStop(1, '#FF6FB5'); g.fillStyle = gg; rr(g, x, 540 - bh, 70, bh, 10); g.fill(); });
-    g.fillStyle = '#EDEBFF'; g.font = '600 44px Unbounded'; g.fillText('+18%', w - 300, 140);
-   } else if (kind.startsWith('ЗАЯВ')) {
-    ['НОВЫЕ', 'В РАБОТЕ', 'ГОТОВО'].forEach((c, i) => { const x = 70 + i * 300; g.fillStyle = 'rgba(237,235,255,.6)'; g.font = '600 20px "JetBrains Mono"'; g.fillText(c, x, 140); for (let j = 0; j < 3 - (i === 2 ? 1 : 0); j++) { g.fillStyle = j === 0 && i === 1 ? 'rgba(255,111,181,.35)' : 'rgba(255,255,255,.1)'; rr(g, x, 165 + j * 120, 270, 100, 14); g.fill(); g.fillStyle = '#EDEBFF'; g.font = '400 24px "JetBrains Mono"'; g.fillText(['Замена масла', 'Стук подвески', 'Диагностика', 'Тормоза'][(i + j) % 4], x + 18, 205 + j * 120); g.fillStyle = '#8EF3FF'; g.fillText(['4 200 ₽', '7 900 ₽', '1 500 ₽', '6 300 ₽'][(i + j) % 4], x + 18, 240 + j * 120); } });
-   } else {
-    for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(70, 130 + i * 70, w - 140, 50); g.fillStyle = i === 3 ? '#FF6FB5' : '#8EF3FF'; g.fillRect(w - 170, 145 + i * 70, 80, 20); g.fillStyle = '#EDEBFF'; g.font = '400 27px "JetBrains Mono"'; g.fillText(['Накладная 1184', 'Счёт 0932', 'Накладная 1185', 'Счёт 0933 · расхождение', 'Акт 211', 'Накладная 1186'][i], 90, 163 + i * 70); }
-   }
-   g.font = '800 64px Unbounded'; g.fillStyle = '#EDEBFF'; g.textAlign = 'right';
-   g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 24;
-   g.fillText(title, w - 70, h - 80); g.shadowBlur = 0;
-  });
- }
  function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 
+ // ---------- кейсы: стеклянные панели с живой цветной заливкой и радужные «цветы» ----------
  const CASES = [
-  ['ЧАТ · КЛИНИКА', 'НОЧЬЮ', ['#2a1a4a', '#0d2a3a']],
-  ['ЗВОНОК · 4:12', 'ЗВОНКИ', ['#3a1030', '#1a1440']],
-  ['ОТЧЁТ · 08:00', 'ОТЧЁТ', ['#3a2410', '#2a0f2a']],
-  ['ЗАЯВКИ · СЕГОДНЯ', 'ЗАЯВКИ', ['#0f2a3a', '#2a1a4a']],
-  ['ДОКУМЕНТЫ · 6', 'ДОКУМЕНТЫ', ['#102a24', '#1a1440']],
+  { word: 'НОЧЬЮ', sub: 'АССИСТЕНТ · 02:14', pal: ['#8B6CFF', '#5EE7FF', '#FF8CC6', '#1a1040'], ui: 'chat' },
+  { word: 'ЗВОНКИ', sub: 'РАЗБОР · 100%', pal: ['#FF3D8B', '#FF9A5E', '#8B6CFF', '#2a0820'], ui: 'wave' },
+  { word: '8:00', sub: 'ОТЧЁТ ВЛАДЕЛЬЦУ', pal: ['#FFB547', '#FF5E7A', '#FFE29A', '#2a1206'], ui: 'bars' },
+  { word: 'ЗАЯВКИ', sub: 'ОЧЕРЕДЬ · СЕГОДНЯ', pal: ['#3DFFB5', '#5EE7FF', '#C8FF5E', '#06201c'], ui: 'cards' },
+  { word: 'ДОКУМЕНТЫ', sub: 'РАСПОЗНАНО · 99,2%', pal: ['#5E8BFF', '#B86CFF', '#5EE7FF', '#0a0c30'], ui: 'docs' },
  ];
+ // надпись и набросок интерфейса поверх заливки
+ function overTex(c) {
+  return canvasTex(1024, 640, (g, w, h) => {
+   g.fillStyle = 'rgba(255,255,255,.9)'; g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 4;
+   if (c.ui === 'chat') { [[60, 70, 380], [440, 160, 420], [60, 250, 240]].forEach(([x, y, bw]) => { rr(g, x, y, bw, 62, 28); g.stroke(); }); }
+   if (c.ui === 'wave') { for (let i = 0; i < 46; i++) { const x = 60 + i * 20, a = (Math.sin(i * .37) * .5 + .55) * (Math.sin(i * .12 + 1) * .4 + .6) * 95 + 4; g.fillRect(x, 190 - a, 8, a * 2); } }
+   if (c.ui === 'bars') { [.35, .5, .42, .62, .58, .78, .95].forEach((a, i) => { const bh = a * 240; rr(g, 560 + i * 60, 330 - bh, 36, bh, 6); g.stroke(); }); }
+   if (c.ui === 'cards') { [0, 1, 2].forEach(k => { for (let j = 0; j < 2; j++) { rr(g, 60 + k * 300, 60 + j * 120 + (k === 1 ? 30 : 0), 260, 96, 16); g.stroke(); } }); }
+   if (c.ui === 'docs') { [0, 1, 2].forEach(k => { rr(g, 600 + k * 70, 40 + k * 26, 230, 290, 12); g.stroke(); }); for (let r = 0; r < 5; r++) g.fillRect(630, 90 + r * 40, r === 2 ? 90 : 170, 8); }
+   g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+   const fs = c.word.length > 7 ? 118 : 150;
+   g.font = `${fs}px Tiny5`; g.shadowColor = 'rgba(255,255,255,.8)'; g.shadowBlur = 18; g.fillStyle = '#fff';
+   g.fillText(c.word, w / 2, h - 150); g.shadowBlur = 0;
+   g.font = '36px Tiny5'; g.fillStyle = 'rgba(255,255,255,.85)'; g.fillText(c.sub, w / 2, h - 80);
+  });
+ }
+ const FLUID_V = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
+ const FLUID_F = `uniform float uTime, uSeed, uText, uBright; uniform vec3 c1,c2,c3,c4; uniform sampler2D tOver; varying vec2 vUv;
+  float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+  float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y); }
+  float fbm(vec2 p){ float a=.5, s=0.; for(int i=0;i<4;i++){ s+=a*vn(p); p=p*2.03+vec2(1.7,9.2); a*=.5; } return s; }
+  void main(){ vec2 p=vUv*vec2(1.6,1.)*2.2+uSeed; float t=uTime*.12;
+   vec2 q=vec2(fbm(p+vec2(0.,t)), fbm(p+vec2(5.2,1.3)-t));
+   vec2 r=vec2(fbm(p+3.*q+vec2(1.7,9.2)+t*.7), fbm(p+3.*q+vec2(8.3,2.8)-t*.5));
+   float f=fbm(p+3.*r);
+   vec3 col=mix(c4,c1,smoothstep(.15,.65,f)); col=mix(col,c2,smoothstep(.35,.9,length(q))*.85); col=mix(col,c3,smoothstep(.55,.95,r.x)*.9);
+   col*=.55+f*.9;
+   vec4 o=texture2D(tOver,vUv); col=mix(col, vec3(1.), o.a*uText);
+   float scan=.92+.08*sin(vUv.y*640.); col*=scan;
+   float edge=smoothstep(0.,.04,vUv.x)*smoothstep(1.,.96,vUv.x)*smoothstep(0.,.05,vUv.y)*smoothstep(1.,.95,vUv.y);
+   gl_FragColor=vec4(col*uBright*(.35+.65*edge),1.); }`;
+ const FLUIDS = [];
+ function fluid(w, h, pal, seed, over, bright = 1) {
+  const C = pal.map(x => new THREE.Color(x));
+  const m = new THREE.ShaderMaterial({ vertexShader: FLUID_V, fragmentShader: FLUID_F, toneMapped: false,
+   uniforms: { uTime: { value: 0 }, uSeed: { value: seed }, uText: { value: over ? 1 : 0 }, uBright: { value: bright }, c1: { value: C[0] }, c2: { value: C[1] }, c3: { value: C[2] }, c4: { value: C[3] }, tOver: { value: over || null } } });
+  FLUIDS.push(m); return new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
+ }
 
  // ---------- стекло ----------
- const glassMat = new THREE.MeshPhysicalMaterial({
-  color: 0xffffff, metalness: 0, roughness: MOB ? 0.22 : 0.12, transmission: 1, thickness: 0.9, ior: 1.45,
-  iridescence: 1, iridescenceIOR: 1.35, iridescenceThicknessRange: [200, 900],
-  envMapIntensity: 1.4, clearcoat: 1, clearcoatRoughness: 0.1, specularIntensity: 1,
- });
- if ('dispersion' in glassMat && !MOB) glassMat.dispersion = 4;
+ const glassMat = MOB ? new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: .1, transparent: true, opacity: .18, iridescence: 1, iridescenceIOR: 1.4, iridescenceThicknessRange: [200, 900], clearcoat: 1, envMapIntensity: 1.6 })
+  : new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: .14, transmission: 1, thickness: 1.1, ior: 1.5,
+   iridescence: 1, iridescenceIOR: 1.4, iridescenceThicknessRange: [200, 900], envMapIntensity: 1.6, clearcoat: 1, clearcoatRoughness: .08, specularIntensity: 1 });
+ if ('dispersion' in glassMat && !MOB) glassMat.dispersion = 5;
+ const ring = new THREE.Object3D();
 
- // стеклянное кольцо в первом экране
- const ring = new THREE.Mesh(new THREE.TorusGeometry(MOB ? 1.5 : 2.1, MOB ? 0.42 : 0.55, MOB ? 48 : 96, MOB ? 96 : 192), glassMat);
- ring.visible = false;
+ function panel(w, h, pal, seed, over, bright) {
+  const g = new THREE.Group();
+  const f = fluid(w * .93, h * .92, pal, seed, over, bright); f.position.z = -.03; g.add(f);
+  const gl = new THREE.Mesh(new RoundedBoxGeometry(w, h, .14, 5, .12), glassMat); gl.position.z = .05; g.add(gl);
+  return g;
+ }
 
- // стёкла кейсов
+ // радужный «цветок»: лепестки по спирали
+ const petalGeo = new THREE.SphereGeometry(1, MOB ? 12 : 20, MOB ? 8 : 14);
+ const petalMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: .2, roughness: .3, iridescence: 1, iridescenceIOR: 1.7, iridescenceThicknessRange: [250, 800], clearcoat: 1, clearcoatRoughness: .05, sheen: 1, sheenColor: new THREE.Color(0xff8cc6), sheenRoughness: .3, envMapIntensity: 1.1, emissive: 0x1a0830, emissiveIntensity: .35 });
+ const BLOOMS = [];
+ function bloomVine(height, tint, seed) {
+  const n = MOB ? 70 : 150, im = new THREE.InstancedMesh(petalGeo, petalMat, n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), col = new THREE.Color();
+  const tints = tint.map(x => new THREE.Color(x));
+  for (let k = 0; k < n; k++) {
+   const u = k / n, y = (u - .5) * height, cl = Math.sin(u * 9 + seed) * .5 + .5;
+   const a = k * 2.399 + seed, r = .12 + cl * .55 + Math.random() * .12;
+   const s = .08 + cl * .2 + Math.random() * .06;
+   e.set(Math.random() * 1.2 - .6, -a, Math.PI / 2 - .7 + Math.random() * .5); q.setFromEuler(e);
+   M.compose(new THREE.Vector3(Math.cos(a) * r, y + (Math.random() - .5) * .15, Math.sin(a) * r), q, new THREE.Vector3(s * .45, s * 1.6, s * .9));
+   im.setMatrixAt(k, M); col.copy(tints[k % tints.length]).multiplyScalar(.75).lerp(new THREE.Color(1, 1, 1), Math.random() * .12); im.setColorAt(k, col);
+  }
+  const g = new THREE.Group(); g.add(im); BLOOMS.push(g); return g;
+ }
+
+ // группы кейсов: главная панель, соседние панели на разной глубине, цветок между ними
  const SLABS = [];
- const slabGeo = new RoundedBoxGeometry(3.4, 2.15, 0.16, 6, 0.14);
  CASES.forEach((c, i) => {
   const grp = new THREE.Group();
-  const side = i % 2 ? -1 : 1;
   grp.position.set(MOB ? 0 : 1.6, 0.15 + Math.sin(i * 1.7) * 0.2, -12 - i * 8);
-  grp.rotation.set(0.04, -0.26 + Math.sin(i * 2.3) * 0.06, 0.02); if (MOB) grp.scale.setScalar(0.72);
-  const scr = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 1.94), new THREE.MeshBasicMaterial({ map: uiTex(c[0], c[1], c[2]), toneMapped: false }));
-  scr.position.z = 0.095; grp.add(scr);
-  const gl = new THREE.Mesh(slabGeo, glassMat); grp.add(gl);
-  // второе стекло позади, как в стопке
-  const back = new THREE.Mesh(slabGeo, glassMat); back.scale.setScalar(0.62); back.position.set(2.6, -0.5, -0.2); back.rotation.y = -0.45; grp.add(back);
-  if (i > 0) grp.children.forEach(m => m.visible = false);
+  grp.rotation.set(0.03, -0.22, 0.01); if (MOB) grp.scale.setScalar(0.7);
+  const main = panel(3.4, 2.15, c.pal, i * 7.3, overTex(c), 1.0); grp.add(main);
+  const nx = CASES[(i + 1) % 5].pal, pv = CASES[(i + 4) % 5].pal;
+  const back = panel(2.4, 1.6, pv, i * 3.1 + 20, null, .8); back.position.set(-3.3, 1.2, -2.2); back.rotation.y = .5; grp.add(back);
+  const side = panel(1.5, 2.1, nx, i * 5.7 + 40, null, .9); side.position.set(2.7, -.7, -.9); side.rotation.y = -.35; grp.add(side);
+  const vine = bloomVine(6.5, [c.pal[0], c.pal[2], '#FF4FA3', '#7B4DFF'], i * 1.3); vine.position.set(.95, .2, -1.5); grp.add(vine);
+  if (!MOB) { const v2 = bloomVine(4.5, [nx[0], '#FF4FA3', '#9B7BFF'], i * 2.1 + 5); v2.position.set(2.0, 1.9, -1.8); v2.scale.setScalar(.7); grp.add(v2); }
+  grp.userData = { main, back, side };
   scene.add(grp); SLABS.push(grp);
+ });
+ const ANIM = CASES.map((c, i) => (pr, t) => {
+  const { main, back, side } = SLABS[i].userData;
+  const k = Math.max(-1, Math.min(1, pr));
+  main.position.set(k > 0 ? k * 2.6 : -k * .5, Math.sin(t * .6 + i) * .05, -Math.abs(k) * 1.2); main.rotation.set(Math.sin(t * .4 + i) * .03, k * .35, Math.sin(t * .3) * .02);
+  back.position.x = -3.3 - k * 1.2; side.position.x = 2.7 - k * 1.6; side.rotation.z = Math.sin(t * .5 + i) * .05;
  });
 
  // ---------- нейросеть: нейроны, связи и импульсы ----------
@@ -383,48 +419,6 @@ async function start() {
  }
  buildText('ЗАДАЙТЕ|ВОПРОС');
 
- // картинки кейсов из частиц: красный канал = глубина
- function shape(draw, ox = 0, oy = 0, world = 4.6) {
-  const W = 900, H = 560, c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d'); g.lineCap = g.lineJoin = 'round'; draw(g, W, H);
-  const d = g.getImageData(0, 0, W, H).data, pts = [];
-  for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) { const k = (y * W + x) * 4; if (d[k + 3] > 120) pts.push(x, y, d[k]); }
-  const n = pts.length / 3, sc = world / W, out = new Float32Array(N * 4);
-  for (let i = 0; i < N; i++) { const j = (Math.random() * n | 0) * 3;
-   out[i * 4] = (pts[j] - W / 2) * sc + ox + (Math.random() - .5) * .02; out[i * 4 + 1] = -(pts[j + 1] - H / 2) * sc + oy + (Math.random() - .5) * .02;
-   out[i * 4 + 2] = -(255 - pts[j + 2]) / 255 * 1.4 + (Math.random() - .5) * .12; out[i * 4 + 3] = 1; }
-  const t = new THREE.DataTexture(out, S, S, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t;
- }
- const Z = k => `rgb(${255 - k * 70},0,0)`;
- const rrS = (g, x, y, w, h, r) => { rr(g, x, y, w, h, r); g.stroke(); };
- const SHAPES = [
-  // чат: пузыри над окном
-  shape((g, W, H) => { g.lineWidth = 7; g.strokeStyle = g.fillStyle = Z(0);
-   rrS(g, 60, 40, 420, 110, 40); rrS(g, 380, 190, 460, 110, 40); rrS(g, 60, 340, 260, 110, 40);
-   [130, 175, 220].forEach(x => { g.beginPath(); g.arc(x + 20, 395, 16, 0, 7); g.fill(); });
-   g.font = '800 54px Unbounded'; g.fillText('02:14', 120, 118); g.fillText('ЗАПИСАЛ', 430, 268); }, -0.2, 2.2, 4.0),
-  // звонок: волна и галочки
-  shape((g, W, H) => { g.fillStyle = Z(0);
-   for (let i = 0; i < 40; i++) { const x = 40 + i * 21, a = (Math.sin(i * .35) * .5 + .55) * (Math.sin(i * .11 + 1) * .4 + .6) * 170 + 8; rr(g, x, 230 - a, 9, a * 2, 4.5); g.fill(); }
-   g.strokeStyle = Z(2); g.lineWidth = 9; [0, 1, 2].forEach(k => { const x = 120 + k * 250; g.beginPath(); g.moveTo(x, 490); g.lineTo(x + 25, 515); g.lineTo(x + 70, 455); g.stroke(); }); }),
-  // отчёт: столбцы и линия
-  shape((g, W, H) => { g.fillStyle = Z(0); const v = [.35, .5, .42, .62, .58, .78, .95];
-   v.forEach((a, i) => { const h = a * 380, x = 70 + i * 115; rr(g, x, 520 - h, 64, h, 12); g.fill(); });
-   g.strokeStyle = Z(2); g.lineWidth = 8; g.beginPath(); v.forEach((a, i) => { const x = 102 + i * 115, y = 470 - a * 380 - 20; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
-   g.fillStyle = Z(2); v.forEach((a, i) => { g.beginPath(); g.arc(102 + i * 115, 450 - a * 380, 13, 0, 7); g.fill(); });
-   g.font = '800 70px Unbounded'; g.fillText('+18%', 80, 80); }),
-  // заявки: три колонки карточек
-  shape((g, W, H) => { g.lineWidth = 7; [0, 1, 2].forEach(c => { for (let j = 0; j < 3 - (c === 2); j++) { const x = 50 + c * 285, y = 40 + j * 165 + (c === 1 ? 50 : 0);
-   g.strokeStyle = g.fillStyle = Z(c === 1 && j === 0 ? 2 : 0); rrS(g, x, y, 245, 130, 22); g.fillRect(x + 28, y + 38, 120, 12); g.fillRect(x + 28, y + 78, 70, 12); } }); }, -0.45, 0, 4.0),
-  // документы: стопка листов
-  shape((g, W, H) => { g.lineWidth = 7; [2, 1, 0].forEach(k => { const x = 200 + k * 90, y = 30 + k * 40; g.strokeStyle = g.fillStyle = Z(2 - k);
-   g.save(); g.translate(x + 170, y + 230); g.rotate((k - 1) * .07); g.translate(-170, -230);
-   g.fillStyle = '#000'; g.globalCompositeOperation = 'destination-out'; rr(g, 0, 0, 340, 460, 18); g.fill(); g.globalCompositeOperation = 'source-over';
-   g.fillStyle = Z(2 - k); rrS(g, 0, 0, 340, 460, 18); for (let r = 0; r < 7; r++) g.fillRect(36, 60 + r * 48, r === 3 ? 150 : 260, 11);
-   if (k === 0) { g.lineWidth = 12; g.beginPath(); g.moveTo(220, 400); g.lineTo(250, 430); g.lineTo(305, 360); g.stroke(); }
-   g.restore(); }); }),
- ];
-
  const NOISE = `
  vec4 permute(vec4 x){return mod(((x*34.)+1.)*x,289.);} vec4 taylorInvSqrt(vec4 r){return 1.79284291400159-.85373472095314*r;}
  float snoise(vec3 v){ const vec2 C=vec2(1./6.,1./3.); const vec4 D=vec4(0.,.5,1.,2.);
@@ -451,7 +445,7 @@ async function start() {
  const SIMHEAD = NOISE + CURL;
 
  const velShader = `
- uniform float uTime, uDt; uniform vec4 uW; uniform vec3 uHero, uFocus, uCore, uText, uMouse; uniform float uSide, uBurst, uSMix, uShS; uniform sampler2D tText, tSA, tSB;
+ uniform float uTime, uDt; uniform vec4 uW; uniform vec3 uHero, uFocus, uCore, uText, uMouse; uniform float uSide, uBurst; uniform sampler2D tText;
  ${SIMHEAD}
  void main(){
   vec2 uv=gl_FragCoord.xy/resolution.xy;
@@ -462,7 +456,7 @@ async function start() {
   vec3 tHero=uHero+vec3(gx*6.8, (r2-.5)*(r2-.5)*sign(r2-.5)*7.*band + sin(gx*2.6+uTime*.45)*.55, (r3-.5)*2.6);
   // шлейф у стекла кейса: поднимается и расходится
   float h=pow(r1,.8); float rad=.25+h*1.6; float b=r2*6.2832+uTime*.25;
-  vec3 sh=mix(texture2D(tSA,uv).xyz, texture2D(tSB,uv).xyz, uSMix)*uShS; sh+=vec3(sin(uTime*1.3+r1*40.),cos(uTime*1.1+r2*40.),sin(uTime*.9+r3*40.))*.018;
+  vec3 sh=vec3(gx*6.,(r2-.5)*5.,-4.-r3*4.);
   vec3 tFocus=uFocus+sh;
   // ядро: шар с волнами
   float ca=r1*6.2832+uTime*.35; float tr=pow(r2,.6)*.45*(1.+.6*sin(ca*3.+uTime)); float tb=r3*6.2832;
@@ -471,7 +465,7 @@ async function start() {
   // надпись
   vec4 T=texture2D(tText,uv); vec3 tTx=uText+T.xyz;
   vec3 tgt=tHero*uW.x+tFocus*uW.y+tCore*uW.z+tTx*uW.w;
-  float lock=max(uW.w*T.w, uW.y*(1.-4.*uSMix*(1.-uSMix))); float stiff=mix(1.6,6.,lock);
+  float lock=uW.w*T.w; float stiff=mix(1.6,6.,lock);
   vec3 f=(tgt-p)*stiff;
   float turb=mix(1.0,.12,lock);
   f+=curlN(p*.32+vec3(0.,0.,uTime*.06))*turb*(1.+uBurst*3.);
@@ -485,7 +479,7 @@ async function start() {
  gpu.setVariableDependencies(velVar, [velVar, posVar]);
  gpu.setVariableDependencies(posVar, [velVar, posVar]);
  const VU = velVar.material.uniforms;
- Object.assign(VU, { uTime: { value: 0 }, uDt: { value: .016 }, uW: { value: new THREE.Vector4(1, 0, 0, 0) }, uHero: { value: new THREE.Vector3(0, MOB ? 1.4 : .75, -4.2) }, uFocus: { value: new THREE.Vector3() }, uCore: { value: CORE.clone() }, uText: { value: new THREE.Vector3() }, uMouse: { value: new THREE.Vector3(999, 999, 999) }, uSide: { value: 1 }, uBurst: { value: 0 }, tText: { value: textTex }, tSA: { value: SHAPES[0] }, tSB: { value: SHAPES[0] }, uSMix: { value: 0 }, uShS: { value: MOB ? .62 : 1 } });
+ Object.assign(VU, { uTime: { value: 0 }, uDt: { value: .016 }, uW: { value: new THREE.Vector4(1, 0, 0, 0) }, uHero: { value: new THREE.Vector3(0, MOB ? 1.4 : .75, -4.2) }, uFocus: { value: new THREE.Vector3() }, uCore: { value: CORE.clone() }, uText: { value: new THREE.Vector3() }, uMouse: { value: new THREE.Vector3(999, 999, 999) }, uSide: { value: 1 }, uBurst: { value: 0 }, tText: { value: textTex } });
  posVar.material.uniforms.uDt = { value: .016 };
  const err = gpu.init(); if (err) throw new Error(err);
 
@@ -497,7 +491,7 @@ async function start() {
  pg.setAttribute('rnd', new THREE.BufferAttribute(rnd, 1));
  const pMat = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  uniforms: { tPos: { value: null }, tVel: { value: null }, uSize: { value: (MOB ? 20 : 22) * DPR }, uTime: { value: 0 }, uText: { value: 0 }, uFocusDist: { value: 9 }, uBoost: { value: MOB ? 1.15 : 1 }, uHue: { value: 0 } },
+  uniforms: { tPos: { value: null }, tVel: { value: null }, uSize: { value: (MOB ? 20 : 22) * DPR }, uTime: { value: 0 }, uText: { value: 0 }, uFocusDist: { value: 9 }, uBoost: { value: MOB ? 1.15 : 1 }, uVis: { value: 1 }, uHue: { value: 0 } },
   vertexShader: `uniform sampler2D tPos, tVel; uniform float uSize, uTime, uText, uFocusDist, uHue; attribute vec2 ref; attribute float rnd; varying vec3 vC; varying float vA, vB;
    vec3 pal(float t){ t=fract(t); vec3 a=vec3(1.,.44,.71), b=vec3(.55,.42,1.), c=vec3(.37,.9,1.), d=vec3(1.,.77,.42);
     return t<.25?mix(a,b,t*4.):t<.5?mix(b,c,(t-.25)*4.):t<.75?mix(c,d,(t-.5)*4.):mix(d,a,(t-.75)*4.); }
@@ -506,7 +500,7 @@ async function start() {
     float sz=uSize*(.35+rnd*rnd*1.3)*(1.+blur*.8)/d; gl_PointSize=clamp(sz,1.,80.);
     float sp=length(v); vC=pal(rnd*.42+uHue+uTime*.015+p.y*.02); vC=mix(vC, vec3(1.), clamp(sp*.02,0.,.15)); vC=mix(vC, vec3(.9,.97,1.), uText*.8);
     vA=(.55+rnd*.45)*(1.-blur*.9)*smoothstep(.4,1.5,d); vB=blur; }`,
-  fragmentShader: `uniform float uBoost; varying vec3 vC; varying float vA, vB; void main(){ vec2 c=gl_PointCoord-.5; float r=length(c); float core=smoothstep(.5,.0,r); float a=mix(pow(core,2.2), smoothstep(.5,.35,r)*.35, vB); if(a<.01) discard; gl_FragColor=vec4(vC*a*vA*1.7*uBoost, a*vA); }`,
+  fragmentShader: `uniform float uBoost, uVis; varying vec3 vC; varying float vA, vB; void main(){ vec2 c=gl_PointCoord-.5; float r=length(c); float core=smoothstep(.5,.0,r); float a=mix(pow(core,2.2), smoothstep(.5,.35,r)*.35, vB); a*=uVis; if(a<.01) discard; gl_FragColor=vec4(vC*a*vA*1.7*uBoost, a*vA); }`,
  });
  const points = new THREE.Points(pg, pMat); points.frustumCulled = false; scene.add(points);
 
@@ -593,8 +587,10 @@ async function start() {
   focusV.copy(SLABS[i0].position).lerp(SLABS[i1].position, smooth(0, 1, f));
   const side = (Math.round(si) % 2 ? -1 : 1);
   VU.uSide.value += (side - VU.uSide.value) * (1 - Math.pow(.05, dt));
-  VU.uFocus.value.copy(focusV); VU.tSA.value = SHAPES[i0]; VU.tSB.value = SHAPES[i1]; VU.uSMix.value = smooth(0, 1, f);
-  VU.uW.value.copy(weights(ss));
+  VU.uFocus.value.copy(focusV); 
+  VU.uW.value.copy(weights(ss)); pMat.uniforms.uVis.value = 1 - smooth(.25, .75, ss) * (1 - smooth(5.3, 5.8, ss));
+  const pur = smooth(.3, 1, ss) * (1 - smooth(6.2, 6.9, ss)); bgMat.uniforms.uMix.value = pur; scene.fog.color.setRGB(.012 + .07 * pur, .012 + .04 * pur, .03 + .13 * pur); bgSph.position.copy(camera.position);
+  FLUIDS.forEach(m => m.uniforms.uTime.value = t); BLOOMS.forEach((b, j) => b.rotation.y = t * .12 + j);
   VU.uTime.value = t; VU.uDt.value = dt; posVar.material.uniforms.uDt.value = dt;
   burst *= Math.pow(.25, dt); VU.uBurst.value = burst;
   // курсор в мир: на плоскость перед камерой
@@ -608,11 +604,11 @@ async function start() {
   pMat.uniforms.uFocusDist.value = camera.position.distanceTo(tmpL);
 
   ring.rotation.set(.35 + Math.sin(t * .4) * .25 + mouseS.y * .3, -.5 + Math.sin(t * .27) * .45 + mouseS.x * .4, t * .1);
-  SLABS.forEach((g, i) => { g.position.y += Math.sin(t * .6 + i) * .0009; g.rotation.y = -0.26 + Math.sin(i * 2.3) * 0.06 + Math.sin(t * .35 + i) * .05; g.children[2].rotation.z = Math.sin(t * .4 + i) * .08; });
-  rig.visible = floor.visible = ss > 4.4 && ss < 6.9; hero.visible = false; bigt.classList.toggle('on', s < .38); net.visible = ss < .7; SLABS[0].visible = ss > .35; netMat.uniforms.uTime.value = pulseMat.uniforms.uTime.value = t; net.rotation.y = Math.sin(t * .1) * .08 + mouseS.x * .05;
+  SLABS.forEach((g, i) => { const pr = ss - 1 - i; g.visible = Math.abs(pr) < 1.25; if (g.visible) { g.rotation.y = -0.22 + Math.sin(t * .35 + i) * .04; ANIM[i](pr, t); } });
+  rig.visible = floor.visible = ss > 4.4 && ss < 6.9; hero.visible = false; bigt.classList.toggle('on', s < .38); net.visible = ss < .7; SLABS[0].visible = SLABS[0].visible && ss > .35; netMat.uniforms.uTime.value = pulseMat.uniforms.uTime.value = t; net.rotation.y = Math.sin(t * .1) * .08 + mouseS.x * .05;
   rig.rotation.y = t * .15; floorMat.uniforms.uTime.value = t;
   L1.position.set(camera.position.x - 4, camera.position.y + 3, camera.position.z - 3);
-  L2.position.set(camera.position.x + 5, camera.position.y - 2, camera.position.z - 6);
+  L2.position.set(camera.position.x + 5, camera.position.y - 2, camera.position.z - 6); L3.position.set(tmpL.x - 2, tmpL.y + 3.5, tmpL.z + 1.5);
 
   // панели
   const near = Math.round(s);
@@ -629,7 +625,7 @@ async function start() {
  });
  requestAnimationFrame(loop);
 
- window.__ready = true;
+ window.__S = { camera, SLABS, BLOOMS, scene }; window.__ready = true;
 }
 </script>
 </body>
