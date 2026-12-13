@@ -180,7 +180,7 @@ async function start() {
   ({ ShaderPass } = await import('three/addons/postprocessing/ShaderPass.js'));
   ({ OutputPass } = await import('three/addons/postprocessing/OutputPass.js'));
  }
- try { await Promise.all([document.fonts.load('800 100px Unbounded'), document.fonts.load('40px Tiny5'), document.fonts.load('600 40px "JetBrains Mono"'), document.fonts.load('400 40px "JetBrains Mono"')]); } catch (e) {}
+ try { await Promise.all([document.fonts.load('800 100px Unbounded'), document.fonts.load('40px Tiny5', 'НОЧЬЮ ЗВОНКИ ЗАЯВКИ ДОКУМЕНТЫ ОТЧЁТ 8:00'), document.fonts.load('600 40px "JetBrains Mono"'), document.fonts.load('400 40px "JetBrains Mono"')]); } catch (e) {}
 
  const canvas = document.getElementById('gl');
  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !MOB, powerPreference: 'high-performance' });
@@ -293,11 +293,11 @@ async function start() {
  }
 
  // радужный «цветок»: лепестки по спирали
- const petalGeo = new THREE.SphereGeometry(1, MOB ? 12 : 20, MOB ? 8 : 14);
+ const petalGeo = new THREE.SphereGeometry(1, MOB ? 10 : 14, MOB ? 6 : 9);
  const petalMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: .2, roughness: .3, iridescence: 1, iridescenceIOR: 1.7, iridescenceThicknessRange: [250, 800], clearcoat: 1, clearcoatRoughness: .05, sheen: 1, sheenColor: new THREE.Color(0xff8cc6), sheenRoughness: .3, envMapIntensity: 1.1, emissive: 0x1a0830, emissiveIntensity: .35 });
  const BLOOMS = [];
  function bloomVine(height, tint, seed) {
-  const n = MOB ? 70 : 150, im = new THREE.InstancedMesh(petalGeo, petalMat, n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), col = new THREE.Color();
+  const n = MOB ? 70 : 120, im = new THREE.InstancedMesh(petalGeo, petalMat, n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), col = new THREE.Color();
   const tints = tint.map(x => new THREE.Color(x));
   for (let k = 0; k < n; k++) {
    const u = k / n, y = (u - .5) * height, cl = Math.sin(u * 9 + seed) * .5 + .5;
