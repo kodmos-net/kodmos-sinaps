@@ -847,7 +847,7 @@ function scrollGallery(p,t,y){
  if(deck.hidden===gallery.visible)deck.hidden=!gallery.visible;
  if(!gallery.visible){previousIndex=NaN;return}
  const raw=(p-3)/.82;
- const phase=raw-.086*sin(raw*TAU);
+ const phase=raw;
  const index=phase<0?phase*.25:phase>8?8+(phase-8)*.25:phase;
  const active=current(p);
  if(selected!==active){
@@ -1365,10 +1365,8 @@ function tick(now){
  time+=dt;elapsed+=dt;
  answered=mix(answered,phrase?1:0,1-exp(-dt*7));
  if(!phrase&&answered<.001)answered=0;
- // После остановки в середине перелистывания мягко доводим карточку до центра.
- // Позиция полосы прокрутки остаётся под контролем пользователя.
- const resting=target>=3&&target<=9.56&&!touching&&now-lastScroll>210;
- const aim=resting?caseAt(current(target)):target;
+
+ const aim=target;
  const diff=aim-pos;
  pos+=Math.sign(diff)*min(abs(diff)*(1-exp(-dt*8.5)),dt*(abs(diff)>2?7.3:4.35));
  if(abs(diff)<.0005)pos=aim;
