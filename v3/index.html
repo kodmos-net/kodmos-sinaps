@@ -77,9 +77,9 @@ small{opacity:.72;font-size:12px}
 .live section,.live footer{margin:0;opacity:0;pointer-events:none;will-change:transform,opacity}
 .live .active{pointer-events:auto}
 .live #about,.live #lab{inset:0}
-.live h1,.live #lab h2{position:absolute;margin:0;left:9%;top:29%;width:min(44vw,79vh)}
+.live h1,.live #lab h2{position:absolute;margin:0;left:9%;top:29%;width:min(37vw,70vh)}
 .pixel{width:100%;height:auto;filter:drop-shadow(0 2px 4px #08051e) drop-shadow(0 0 7px #f9deff55)}
-.live #about p,.live #lab p{position:absolute;left:77%;width:18%;top:55%;margin:0;font-size:clamp(12px,1vw,18px);text-shadow:0 0 4px #000,0 1px 6px #000,0 0 12px #000}
+.live #about p,.live #lab p{position:absolute;left:76%;width:19%;top:60%;margin:0;font-size:clamp(12px,1vw,18px);text-shadow:0 0 4px #000,0 1px 6px #000,0 0 12px #000}
 .live #cases{left:var(--pad);bottom:17%;padding:12px 0;isolation:isolate}
 .live #cases:before{content:"";position:absolute;inset:-100px -140px -100px -170px;background:radial-gradient(ellipse,#10091de6,transparent 68%);z-index:-1;pointer-events:none}
 .live #cases h2{margin:0 0 16px;letter-spacing:.03em}
@@ -104,7 +104,8 @@ small{opacity:.72;font-size:12px}
 .live #about p,.live #lab p{left:9%;top:74%;width:82%;max-width:44ch}
 .live #cases{bottom:11%;width:calc(100% - 2 * var(--pad))}
 .live #cases h2{margin-bottom:6px}
-.live #cases button{display:inline-block;padding:4px 14px 4px 0;font-size:10px}
+.live #cases:before{inset:-40px -100px -60px;background:radial-gradient(ellipse at 48% 50%,#110619f2 14%,transparent 72%)}
+.live #cases button{display:inline-block;padding:5px 14px 5px 0;font-size:11px}
 .live #cases button:before{margin-right:4px}
 .live .controls{margin-top:10px}
 .live #lab h2{width:54%;top:48%;left:33%}
@@ -125,6 +126,16 @@ nav svg{width:12px}
 input{padding:0 10px}
 form button{padding:13px 16px;font-size:13px}
 small{font-size:10px}
+}
+@media(min-aspect-ratio:1/1) and (min-width:701px) and (max-width:1050px){
+.live #about p{left:74%;width:23%;top:54%;font-size:11px}
+.live #cases{bottom:14%;scale:.87;transform-origin:left bottom}
+}
+@media(max-width:700px) and (max-height:730px){
+.live #ask{top:38%}
+.live #about p{font-size:11px;top:73%}
+.live #ask h2{font-size:28px}
+.live footer{bottom:10%}
 }
 @media(max-height:550px){
 header{padding-top:12px}
@@ -149,13 +160,13 @@ header{padding-top:12px}
 </header>
 <main>
 <section id="about">
-<h1>Нейросети<br>для вашего<br>бизнеса</h1>
+<h1>Нейросети<br>в вашем<br>бизнесе</h1>
 <p>«Синапс» внедряет нейросети в работу компаний.<br><br>Создаём ассистентов, разбираем звонки, распознаём документы и готовим отчёты для владельца.</p>
 </section>
 <section id="cases">
 <h2>Что вам нужно?</h2>
 <div id="needs"></div>
-<div class="controls"><button aria-label="Предыдущий кейс">←</button><button aria-label="Следующий кейс">→</button><span class="micro" id="count"></span></div>
+<div class="controls"><button aria-label="Предыдущий кейс">←</button><button aria-label="Следующий кейс">→</button><span class="micro" id="count" aria-live="polite"></span></div>
 <ol class="still">
 <li>Ночной ассистент</li><li>Разбор звонков</li><li>Отчёт к 8:00</li><li>Заявки без потерь</li><li>Документы за минуты</li><li>Прогноз закупок</li><li>Поиск по базе</li><li>Контроль качества</li><li>Голосовой бот</li>
 </ol>
@@ -187,9 +198,9 @@ $('form').onsubmit=e=>{
  e.preventDefault();
  const q=$('input').value.trim().toLowerCase();
  if(!q){$('input').focus();return}
- const price=/цен[ауыеой]?|сто(и|я)|поч[её]м|бюджет|руб|оплат|дорог|тариф|прайс|денег/.test(q),
- time=/срок|врем|долго|дн(ей|я)|недел|когда|быстр|месяц|запуск/.test(q),
- data=/данн|хран|защи|безопас|сервер|конфиден|облак|доступ|утеч/.test(q);
+ const price=/(^|[^а-яё])цен|сто(и|я)|поч[её]м|бюджет|руб|оплат|дорог|тариф|прайс|денег/.test(q),
+ time=/срок|врем|долго|длится|длительн|дн(ей|я)|недел|когда|быстр|месяц|запуск/.test(q),
+ data=/данн|хран|защи|безопас|сервер|локальн|конфиден|облак|доступ|утеч/.test(q);
  let words='',line='';
  if(price||time||data||/сколько|пилот/.test(q)){
    if(price||(!time&&!data)){words='От 350 тысяч рублей';line='Пилот стоит от 350 тысяч рублей. Запустим за 3 недели.'}
@@ -197,6 +208,7 @@ $('form').onsubmit=e=>{
    if(data){words||='На вашем сервере';line+=(line?' ':'')+'Данные остаются на сервере клиента.'}
  }else{
    const options=[
+    [/голосов|обзвон/,'Голосовой бот','Бот подтвердит запись, уточнит детали заказа и подключит сотрудника по просьбе клиента.'],
     [/звон|разговор|качеств/,'Разбор звонков','Расшифруем разговоры, проверим их по вашему списку критериев и выделим причины отказов.'],
     [/документ|сч[её]т|наклад|бумаг/,'Документы за минуты','Распознаем документы, сверим реквизиты и перенесём данные в учётную систему.'],
     [/заяв|лид|продаж/,'Заявки без потерь','Соберём обращения из чатов и почты, запишем их в систему и напомним о следующем контакте.'],
@@ -290,10 +302,13 @@ void main(){
   float l=length(r);
   float f=fbm(vec2(c*6.+vec2(t,travel*2.))+m*4.+n);
   float rays=noise(vec2(sin(a)*26.,cos(a)*26.))*noise(vec2(sin(a)*56.,cos(a)*56.));
-  float s=exp(-l*l*4./(.08+flash))*(.32+1.35*f*f+rays*.36);
+  float clouds=fbm(7.*r+vec2(3.7*f,m*4.2)+t);
+  float s=exp(-l*l*3.7/(.08+flash))*(.2+1.54*f*f+rays*.21+clouds*.25);
+  s*=1.+.28*sin(11.*clouds+4.*f)*smoothstep(.06,.44,l);
   vec3 tint=mix(vec3(1.,.51,.045),vec3(1.,.34,.63),smoothstep(.63,1.36,travel)+.2*n);
   col+=flash*(tint*s*1.9+vec3(1.,.88,.46)*pow(s,3.)*2.1+vec3(.94,.42,.16)*exp(-abs(c.y)*65.-abs(c.x)*4.));
  }
+ col+=vec3(.28,.12,.19)*glow((uv-vec2(.42,.55))*vec2(1.52,9.)+vec2(0.,-1.3*p.x))*exp(-sq((travel-1.92)*2.))*n*.45;
  col+=vec3(.42,.48,.8)*exp(-sq((travel-11.87)*5.))*n*.52;
  col*=1.-.4*smoothstep(.48,.78,length(uv-.5));
  col+=(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5)*.013;
@@ -403,6 +418,7 @@ function cloud(parent,kind=0){
     }
     gl_FragColor=vec4(color*m,1.);
   }`,{opacity:uniform(1),motion:uniform(kind),burst:uniform(0)},blend);
+  pos.length=tint.length=details.length=0;
   const obj=add(parent,new T.Points(geo,mat));obj.frustumCulled=false;
   return mat.uniforms;
  }
@@ -468,6 +484,9 @@ for(let s of [-1,1]){
 }
 for(let i=0;i<480;i++)silk.point(0,.98+i*.01,0,.018,1,.93,.83,.62*(1-i/480));
 const stringU=silk.build();
+const thread=new T.Line(new T.BufferGeometry().setFromPoints([vec(0,1.03,0),vec(0,9,0)]),
+ new T.LineBasicMaterial({transparent:true,color:0xffe9bd,opacity:.22,depthWrite:false}));
+strand.add(thread);
 const spark=cloud(logo,0);
 for(const [x,y] of [[-.68,.72],[.86,-.43],[.02,.02]]){
  spark.point(x,y,.18,.49,1,.91,1,.68,2);
@@ -518,14 +537,14 @@ function paint(p,t){
  const flash=end?smooth(13.4,14,p)*(1-smooth(14,14.85,p)):smooth(.08,.76,p)*(1-smooth(.85,1.56,p));
  U.flash.value=flash;
  camera.position.set(lookX*.36,-p*5+lookY*.2,camDist);camera.rotation.set(-lookY*.014,lookX*.025,0);
- const y=-p*5,gy=end?y+2.42-(1-focus)*3.9:y+.41+sin(t*.74)*.075-zoom*(portrait?1.04:.53)+smooth(2.05,3.1,p)*10;
+ const y=-p*5,gy=end?y+2.42-(1-focus)*3.9:y+.41+sin(t*.74)*.075-zoom*(portrait?.91:.53)+smooth(2.05,3.1,p)*10;
  const lf=end?smooth(13.42,14.5,p)*(1-answered):1-smooth(2.2,2.82,p);
  logo.visible=lf>.001;
- logo.position.set(portrait?0:zoom*aspect*.91,gy,0);
+ logo.position.set(portrait?0:zoom*aspect*.94,gy,0);
  if(end)logo.position.x=0;
- const size=end?(portrait?.56:.7):mix(portrait?.66:.87,portrait?min(1.36,aspect*2.12):min(2.68,aspect*1.77),zoom);
+ const size=end?(portrait?.56:.7):mix(portrait?.66:.87,portrait?min(1.12,aspect*2.12):min(2.68,aspect*1.77),zoom);
  logo.scale.setScalar(size);
- logo.rotation.set(.14*sin(t*.51)+.09,-.46+.29*sin(t*.62)+(end?focus*TAU:zoom*(TAU-.66)),.09*sin(t*.57));
+ logo.rotation.set(.14*sin(t*.51)+.09,-.46+(.29-(end?0:.14*zoom))*sin(t*.62)+(end?focus*TAU:zoom*(TAU-.54)),.09*sin(t*.57));
  glass.uniforms.fade.value=gleam.opacity.value=lf;
  forest.position.set(0,y+(end?(p-15)*4:p*2.5),0);
  forest.rotation.z=end?PI:0;
@@ -535,11 +554,12 @@ function paint(p,t){
  grove.opacity.value=fog.opacity.value=forestFade*(1+flash*.75);
  grove.burst.value=fog.burst.value=flash;
  dust.opacity.value=forestFade;
- if(end){grove.opacity.value*=.58-.35*answered;fog.opacity.value*=.56;}
+ if(end){grove.opacity.value*=.56-.49*answered;fog.opacity.value*=.59-.45*answered;}
  strand.visible=forest.visible;
  strand.position.set(0,gy,0);strand.scale.setScalar(size);
  strand.rotation.set(0,sin(t*.42)*.33+zoom*PI,end?PI:0);
  stringU.opacity.value=end?focus*(1-answered):1-smooth(.42,1.23,p);
+ thread.material.opacity=end?0:.21*stringU.opacity.value;
  scrollGallery(p,t,y);
  const about=smooth(1.03,1.66,p)*(1-smooth(2.15,2.86,p));
  reveal($('#about'),about,'translateY('+((1-smooth(.96,1.73,p))*75-smooth(2,2.96,p)*95)+'vh)');
@@ -567,7 +587,9 @@ for(let i=0;i<attr.count;i++){
  attr.setXYZ(i,x*factor,y+.09*cos(2*a)+lobe*.56,z*factor);
 }
 bone.computeVertexNormals();
-const bones=new T.InstancedMesh(bone,glass,rings),dummy=new T.Object3D();
+const vertebra=glass.clone();
+Object.assign(vertebra.uniforms,U);
+const bones=new T.InstancedMesh(bone,vertebra,rings),dummy=new T.Object3D();
 spine.add(bones);
 function bend(y){return sin(y*.31)*.55+sin(y*.59)*.24}
 for(let i=0;i<rings;i++){
@@ -626,13 +648,14 @@ const panels=cases.map((name,i)=>{
   color=mix(color,c,smoothstep(.23,.74,h)*.96);
   color+=.17*sin((f+h)*12.+n*3.)+.13*pow(f,3.);
   color*=.97-.19*glow(p*vec2(2.,3.))-.19*abs(side);
-  color+=.3*exp(-sq((p.x-.39*p.y+.48-.82*side)*4.));
+  color+=.21*exp(-sq((p.x-.39*p.y+.59-.82*side)*4.));
   float edge=.3+.7*pow(abs(sin(p.y*4.+p.x*3.+side*1.4)),2.);
   color+=vec3(.9,.89,1.)*edge*(.57*exp(d*62.)+.78*(1.-smoothstep(.0015,.0035+aa,abs(d+.003))));
   vec2 stepPx=vec2(.005,.008);
   float title=texture2D(letters,uv).r;
   float fog=(texture2D(letters,uv+stepPx).r+texture2D(letters,uv-stepPx).r+texture2D(letters,uv+vec2(stepPx.x,-stepPx.y)).r+texture2D(letters,uv+vec2(-stepPx.x,stepPx.y)).r)*.25;
-  color*=1.-.34*glow(p*vec2(1.27,3.1));
+  color=min(color,vec3(1.08));
+  color*=1.-.44*glow(p*vec2(1.05,2.8));
   color=mix(color+fog*.045,vec3(1.),title);
   color+=(noise(gl_FragCoord.xy)-.5)*.037;
   gl_FragColor=vec4(color,fade*(1.-smoothstep(-aa,aa,d))*(.89+.11*max(title,exp(d*95.))));
@@ -681,7 +704,7 @@ function scrollGallery(p,t,y){
  spine.rotation.y=.47*index+t*.09;
  spine.scale.set(portrait?.62:1,1,portrait?.62:1);
  buds.opacity.value=opacity;
- glass.uniforms.fade.value=max(glass.uniforms.fade.value,opacity);
+ vertebra.uniforms.fade.value=opacity;
  panels.forEach((panel,i)=>{
    const delta=i-index,a=delta*1.13,near=abs(delta);
    panel.visible=near<2.25;
@@ -791,7 +814,7 @@ for(let i=0;i<20000*density;i++){
  let r=1.28+.16*cos(b)+gauss()*.13,x=r*cos(a),y=r*sin(a),z=.19*sin(b)+gauss()*.16;
  if(i%11===0){x=.34*cos(a)*sin(b);y=.34*sin(a)*sin(b);z=.33*cos(b)}
  else if(i%6===0){
-  const d=PI*.5*(Math.floor(i/6)%4),s=range(1.25,1.87);
+  const d=PI*.5*(Math.floor(i/6)%4),s=range(1.34,1.94);
   x=s*cos(d)+gauss()*.23;y=s*sin(d)+gauss()*.23;z=gauss()*.23;
  }
  if(rand()<.09){x+=gauss()*.54;y+=gauss()*.64;z+=gauss()*.74}
@@ -802,6 +825,33 @@ lum.point(0,0,0,7,.56,.29,1,.42,1);
 lum.point(0,-2.69,1,5,.29,.18,1,.81,1);
 lum.point(0,2.61,1,5,.59,.24,1,.55,1);
 lum.build();motes.build();
+// Базальтовые гряды по краям бассейна.
+const shore=new T.PlaneGeometry(38,19,mobile?60:118,mobile?32:58);
+shore.rotateX(-PI*.5);
+const coast=shore.attributes.position;
+for(let i=0;i<coast.count;i++){
+ const x=coast.getX(i),z=coast.getZ(i)-4.6;
+ const edge=abs(x)-5.8+sin(z*.72+x*.92)*1.08-z*.45;
+ const height=max(smooth(-2,5,edge),smooth(-6,-13,z));
+ const wave=sin(x*2+z)*.31+cos(z*2.1)*.22+gauss()*.56;
+ coast.setXYZ(i,x+gauss()*.32,-3.93+height*(1.02+wave*.81)+wave*.31,z);
+}
+const rocks=mesh(stage,shore.toNonIndexed(),shader(`
+varying vec3 pos;
+void main(){
+ pos=position;
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+}`,`
+varying vec3 pos;
+void main(){
+ vec3 n=normalize(cross(dFdx(pos),dFdy(pos)));
+ float k=dot(n,normalize(vec3(-sign(pos.x),.6,.34)));
+ vec3 tint=mix(vec3(.24,.13,.63),vec3(.45,.15,.41),smoothstep(-10.,12.,pos.x));
+ vec3 col=(vec3(.022,.018,.055)+tint*pow(max(k,0.),3.)*.83);
+ col+=vec3(.24,.14,.51)*exp(-sq((pos.y+3.48)*4.));
+ col*=1.-smoothstep(5.,14.,-pos.z)*.63;
+ gl_FragColor=vec4(col,1.);
+}`));
 const mirror=new T.WebGLRenderTarget(2,2);
 const water=mesh(lab,new T.PlaneGeometry(105,90,1,1),shader(`
 varying vec3 world;
@@ -834,7 +884,7 @@ water.rotation.x=-PI*.5;water.renderOrder=6;
 
 // Под водой. Координаты ближайшего диода в смещённых рядах.
 const seabed=group(scene);
-const led=mesh(seabed,plane,shader(`
+const led=mesh(seabed,new T.PlaneGeometry(2,2,64,1),shader(`
  varying vec2 vUv;
  void main(){
   vUv=uv;vec3 p=position;p.z-=1.15*sq(p.x);
@@ -845,7 +895,7 @@ const led=mesh(seabed,plane,shader(`
  void main(){
   vec2 p=(vUv-.5)*vec2(2.6,1.);
   vec2 period=vec2(1.,1.73205);
-  vec2 q=p*46.;
+  vec2 q=p*(ar<1.?30.:46.);
   vec2 a=mod(q,period)-.5*period,b=mod(q+.5*period,period)-.5*period;
   vec2 g=dot(a,a)<dot(b,b)?a:b;
   vec2 u=(q-g)/46.;
@@ -865,7 +915,7 @@ const led=mesh(seabed,plane,shader(`
   float cut=1.-smoothstep(.4,.51,max(abs(p.y),abs(p.x)-.78));
   gl_FragColor=vec4(c*(mask*.97+.17),fade*cut);
  }`,{fade:uniform(1)},blend));
-led.geometry=new T.PlaneGeometry(2,2,64,1);
+
 const star=group(seabed),starlight=cloud(star,.03);
 for(let i=0;i<2700;i++){
  let a=i/2700*TAU;
@@ -899,15 +949,16 @@ function laboratory(p,t,y){
  const offset=-(1-enter)*11+.25+exit*9;
  lab.position.set(0,y+offset,-3.45+enter*2.67+exit*2.2);
  lab.scale.setScalar(size);
- stage.visible=offset<6.5;
- stage.rotation.y=.2*sin(t*.26)+.45*(p-11.2);
+ stage.visible=offset<9;
+ rocks.position.y=-4*smooth(2.4,4.5,offset);
+ stage.rotation.y=.13*sin(t*.26)+.25*(p-11.2);
  reactor.rotation.y=.48*sin(t*.6)+.14;
  reactor.rotation.z=.22*sin(t*.36);
  reactor.position.y=.12*sin(t*.9);
  let level=offset-3.46*size;
  water.material.uniforms.level.value=level;
- water.material.uniforms.opacity.value=amount;
- if(level<.85&&level>-6.2){
+ water.material.uniforms.opacity.value=amount*smooth(-7.8,-4,level);
+ if(level<.85&&level>-7.8){
   const ww=Math.floor(W*(mobile?.33:.55)),hh=Math.floor(H*(mobile?.33:.55));
   if(mirror.width!==ww||mirror.height!==hh)mirror.setSize(ww,hh);
   water.visible=false;stage.scale.y=-1;stage.position.y=-6.92;
@@ -921,7 +972,7 @@ function laboratory(p,t,y){
 
 // Ответ формируется из точек, выбранных по контуру и заполнению букв.
 const answer=$('#answer'),ink=answer.getContext('2d');
-let dots=[],phrase='',elapsed=0,dirty=false;
+let dotSize=1,dots=[],phrase='',elapsed=0,dirty=false;
 function compose(text){
  const temp=document.createElement('canvas');
  const c=temp.getContext('2d',{willReadFrequently:true});
@@ -930,8 +981,9 @@ function compose(text){
  temp.width=Math.ceil(c.measureText(text).width+12);temp.height=118;
  c.font=face;c.fillText(text,6,85);
  const data=c.getImageData(0,0,temp.width,118).data;
- const ratio=min(dpr,1.6),scale=min(W*.88/temp.width,H*.092/90);
+ const ratio=min(max(devicePixelRatio,1.5),2),scale=min(W*.86/temp.width,H*.08/90);
  answer.width=W*ratio;answer.height=H*ratio;ink.setTransform(ratio,0,0,ratio,0,0);
+ dotSize=max(1.25,scale*(mobile?3.38:2.56));
  dots=[];
  for(let j=0;j<temp.height;j+=mobile?4:3)for(let i=0;i<temp.width;i+=mobile?4:3){
   if(data[(j*temp.width+i)*4+3]<85)continue;
@@ -947,14 +999,14 @@ $('input').addEventListener('input',()=>{
 });
 function drawAnswer(finish){
  const visible=finish*answered;
- if(!visible&&!dirty)return;
- if(!visible||elapsed<2||!phrase||dirty){
+ if(!visible){if(answer.style.opacity!=='0')answer.style.opacity='0';return}
+ if(elapsed<2||dirty){
   ink.clearRect(0,0,W,H);
   dirty=false;
-  const size=max(.95,min(W/530,H/410));
+  const size=dotSize;
   const x0=W*.5,y0=H*(H<550?.205:.262);
   for(let d of dots){
-   const a=1-smooth(.02,.97,elapsed*.81-d[4]*.34);
+   const a=1-smooth(.02,.97,elapsed*.86-d[4]*.34);
    ink.fillStyle=d[4]<.42?'#fffcea':d[4]<.86?'#ffe195':'#fff6f6';
    const x=x0+d[0]+a*(d[2]+sin(d[5]+elapsed*3)*W*.1);
    const y=y0+d[1]+a*(d[3]+cos(d[5]+elapsed*4)*H*.14);
@@ -962,7 +1014,7 @@ function drawAnswer(finish){
   }
  }
  answer.style.opacity=visible;
- if(!visible)ink.clearRect(0,0,W,H);
+
 }
 // Тихий синтезированный аккорд включается только по нажатию.
 const sound=$('.sound');
