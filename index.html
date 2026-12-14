@@ -568,7 +568,8 @@ const distance=p=>p-.96*sat((p-11.9)/2.2);
 const progress=d=>d+.96*sat((d-11.9)/1.24);
 function resize(){
  W=innerWidth;H=innerHeight;aspect=W/H;portrait=aspect<=1||W<700;
- unit=H*.86;
+ // Колесо мыши: один-два щелчка уже заметно двигают сцену. На телефоне ход прежний.
+ unit=H*(mobile?.86:.5);
  dpr=min(max(devicePixelRatio,1),mobile?1.32:1.55,Math.sqrt((mobile?650000:1900000)/(W*H)));
  resizeDeck();
  compose(phrase||question,true);
@@ -617,7 +618,7 @@ function paint(p,t){
  reveal($('#about'),about,'translateY('+((1-smooth(.96,1.73,p))*75-smooth(2,2.96,p)*(portrait?21:42))+'vh)');
  reveal($('.cue'),1-smooth(0,.48,p));
  laboratory(p,t,y);
- const finish=smooth(14.08,14.96,p);
+ const finish=smooth(13.85,14.5,p);
  reveal($('#ask'),finish,'translate(-50%,'+((1-finish)*20)+'vh)');
  reveal($('footer'),finish,'translateX(-50%)');
  const chapter=p<.65?1:p<2.54?2:p<10.21?3:p<11.99?4:p<13.86?5:6;
@@ -1334,6 +1335,9 @@ setSound(true);
 // Если браузер разрешает звук без касания (сайт уже знаком), он включится сразу.
 try{unlock()}catch(e){}
 setTimeout(check,400);
+// Нажали в поле или на вопрос, не докрутив до конца: доезжаем до финала, буквы собираются.
+$('#ask').addEventListener('pointerdown',()=>{if(target<ride-.02)go(ride)},true);
+$('#ask').addEventListener('focusin',()=>{if(target<ride-.02)go(ride)});
 root.classList.add('live');
 resize();
 const readScroll=()=>target=progress(sat(scrollY/(unit*distance(ride)))*distance(ride));
